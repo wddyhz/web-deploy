@@ -301,7 +301,9 @@
 <script type="module">
   import { clamp, loadFonts } from './src/motion.js';
   import { loadAudioEnv } from './src/shared/audio-env.js';
-  import { buildLowPolyHeartMesh } from './src/shared/maretu-heart.js';
+  import { drawPulseHorizon } from './src/shared/kinetic3d.js';
+  import { buildLowPolyHeartMesh, drawMaretuStageBg } from './src/shared/maretu-heart.js';
+  import { drawAcousticPendulum } from './src/shared/maretu-scenes.js';
   import * as ch01 from './src/chapters/ch01.js';
   import * as ch02 from './src/chapters/ch02.js';
   import * as ch03 from './src/chapters/ch03.js';
@@ -498,9 +500,22 @@
   // Main 60fps requestAnimationFrame loop
   function tick(now) {
     if (!started) {
-      // Gentle living monochrome preview curtain before Play is clicked
-      const breatheT = (now * 0.00055) % 2.5;
-      renderers[0]?.render(breatheT, { frameTime: breatheT });
+      // Infinitely smooth, zero-loop-seam monochrome pendulum & horizon before Play is clicked!
+      const idleT = now * 0.001;
+      const W = canvas.width, H = canvas.height, U = Math.min(W, H) / 1080;
+      drawMaretuStageBg(ctx, W, H, U, {
+        monochrome: true, ashGlow: 0.16,
+        cx: W * 0.5, cy: H * 0.48,
+        gridAlpha: 0.14, gridTravel: idleT * 0.65,
+        gridPitch: 0.03, crosshairAlpha: 0.42,
+      });
+      drawPulseHorizon(ctx, W, H, U, {
+        y: H * 0.52, time: idleT, energy: 0.14,
+        monochrome: true, alpha: 0.72,
+      });
+      drawAcousticPendulum(ctx, W, H, U, {
+        time: idleT * 0.72, energy: 0.12, alpha: 1,
+      });
     } else if (isPlaying) {
       if (audioAvailable && !audio.paused && Number.isFinite(audio.currentTime)) {
         virtualTime = audio.currentTime;
