@@ -15,7 +15,7 @@ import {
     drawMaretuRings,
   } from '../shared/maretu-heart.js';
   import {
-    heavyLubDub, drawRainPondRipples3D, drawRecedingGhostDoorways,
+    heavyLubDub, drawRainPondRipples3D,
   } from '../shared/maretu-scenes.js';
 
 export const META = {"key": "ch05", "id": "ch05_bridge_final_chorus", "label": "Ch.05 桥段 · 终副歌 (100% 反转)", "globalStart": 141.15, "dur": 46.4};
@@ -54,9 +54,9 @@ export function createRenderer(ctx, W, H, HEART_MESH) {
       const isInverted = invertMix > 0.5;
       const isBridgeMono = t < T.fcPickup;
   
-      // Hero Heart ONLY reassembles dramatically in Bridge Cycle 3 (t >= 12.0s) and dissolves back into quiet rain-ash by DUR!
-      const heartRebirth = ease.inOutCubic(seg(t, T.brCycle3 + 0.6, T.brCycle4 + 0.4));
-      const outDissolve = 1 - ease.inOutCubic(seg(t, T.fcLine5 + 0.9, DUR - 0.15));
+      // Hero Heart ONLY reassembles AFTER rain pond & pillars cleanly fade out at T.brCycle3 (ZERO overlap!)
+      const heartRebirth = ease.inOutCubic(seg(t, T.brCycle3 + 0.08, T.brCycle3 + 1.45));
+      const outDissolve = 1 - ease.inOutCubic(seg(t, T.fcLine5 + 0.8, DUR - 0.45));
   
       const heartCx = W * tween(t, [
         [0.0,                  0.50],
@@ -193,25 +193,19 @@ export function createRenderer(ctx, W, H, HEART_MESH) {
         crosshairAlpha: isBridgeMono ? 0.22 : (isInverted ? 0.45 : 0.0),
       });
   
-      // ── 2. BRIDGE CYCLE 1 (0.00–7.5s · 「信じていた 信じていたのに」): Pitch-Black Mirror Pond with Falling Silver Rain Ripples! ──
-      const pondFadeOut = 1 - seg(t, T.brCycle3 - 0.6, T.brCycle3 + 0.8);
+      // ── 2. BRIDGE CYCLES 1 & 2 (0.00–11.95s): Unified Full-Bleed Rain Pond → Reflected Ruined Colonnade Pillars (NO abrupt door, ZERO overlap!) ──
+      const pondFadeOut = 1 - ease.inCubic(seg(t, T.brCycle3 - 0.65, T.brCycle3 - 0.04));
       if (pondFadeOut > 0.01) {
-        // Exact horizon line matches ch04 end pixel-for-pixel at t=0.00s; ripples bloom smoothly over 0.0..0.85s!
         ctx.save();
-        ctx.strokeStyle = `rgba(218, 224, 236, ${0.34 * pondFadeOut})`;
+        ctx.strokeStyle = `rgba(218, 224, 236, ${0.36 * pondFadeOut})`;
         ctx.lineWidth = 1.2 * U;
-        ctx.beginPath(); ctx.moveTo(0, H * 0.42); ctx.lineTo(W, H * 0.42); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, H * 0.44); ctx.lineTo(W, H * 0.44); ctx.stroke();
         ctx.restore();
         const pondAlpha = ease.outCubic(seg(t, 0.0, 0.85)) * pondFadeOut;
-        if (pondAlpha > 0.01) drawRainPondRipples3D(ctx, W, H, U, { time: t, alpha: pondAlpha });
-      }
-  
-      // ── 3. BRIDGE CYCLE 2 (6.77–12.5s · 「（信じていた 信じていたのに）」): Twin Ghostly Lit Doorways Receding Into Endless Mist! ──
-      const doorAlpha = win(t, T.brCycle2 - 0.6, T.brCycle3 + 1.4, 1.0, 1.2);
-      if (doorAlpha > 0.01) {
-        drawRecedingGhostDoorways(ctx, W, H, U, {
-          time: t, drift: seg(t, T.brCycle2, T.brCycle3 + 0.8), alpha: doorAlpha,
-        });
+        const pillarRise = seg(t, T.brCycle2 - 0.25, T.brCycle2 + 2.6);
+        if (pondAlpha > 0.01) {
+          drawRainPondRipples3D(ctx, W, H, U, { time: t, pillarRise, alpha: pondAlpha });
+        }
       }
   
       // ── 4. BRIDGE CYCLE 4 (17.23–23.20s): Accelerating 8-Chamber Revolver Ring & Implosion Vortex Into Final Drop! ──

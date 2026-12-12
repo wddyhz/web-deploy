@@ -13,8 +13,8 @@ import {
     buildLowPolyHeartMesh, drawMaretuStageBg, drawLowPolyHeart3D,
   } from '../shared/maretu-heart.js';
   import {
-    drawSilkVeilMask, drawNestedSpecimenVault3D, drawSurgicalLampSpecimen,
-    drawInfinityCorridor3D, drawSeveredClockface, drawRottedPlayhouseInk,
+    cleanScene, drawSilkVeilCathedral, drawArchiveVaultWall3D, drawSurgicalLampSpecimen,
+    drawInfinityCorridor3D, drawClockworkHorizon3D, drawRottedPlayhouseInk,
   } from '../shared/maretu-scenes.js';
 
 export const META = {"key": "ch04", "id": "ch04_interlude_v2_pre2", "label": "Ch.04 间奏 · 主歌 2 · 预副歌 2", "globalStart": 103.95, "dur": 37.2};
@@ -89,71 +89,62 @@ export function createRenderer(ctx, W, H, HEART_MESH) {
         });
       }
   
-      // ── 3. VERSE 2 LINE 1 (5.18–10.32s · 「柔らかい指 優しい顔」): Flowing Silk Ribbons & Minimalist Closed-Eye Mask! ──
-      const a1 = win(t, T.v2Pickup - 0.85, T.v2Line2 + 0.55, 1.1, 0.70);
+      // ── 3–8. ZERO-OVERLAP FULL-BLEED 16:9 WIDESCREEN SCENES (Every scene clears cleanly BEFORE next begins!) ──
+      // LINE 1 (5.18–10.32s · 「柔らかい指 優しい顔」): Full-Bleed Monochrome Silk Curtain Cathedral & Moonlight Shafts!
+      const a1 = cleanScene(t, T.v2Pickup - 0.55, T.v2Line2 - 0.04, 0.55, 0.26);
       if (a1 > 0.01) {
-        drawSilkVeilMask(ctx, W, H, U, {
-          time: t, progress: seg(t, T.v2Pickup - 0.5, T.v2Line2 - 1.2), alpha: a1,
+        drawSilkVeilCathedral(ctx, W, H, U, {
+          time: t, progress: seg(t, T.v2Pickup - 0.4, T.v2Line2 - 1.2), alpha: a1,
         });
       }
   
-      // ── 4. VERSE 2 LINE 2 (10.32–15.55s · 「とられないように ここにしまおう」): 4 Nested 3D Steel-Glass Specimen Vaults! ──
-      const a2 = win(t, T.v2Line2 - 0.45, T.v2Line3 + 0.60, 0.70, 0.70);
+      // LINE 2 (10.32–15.55s · 「とられないように ここにしまおう」): Full-Width 3×3 Architectural Specimen Vault Wall & Blast Shutters!
+      const a2 = cleanScene(t, T.v2Line2 + 0.02, T.v2Line3 - 0.04, 0.26, 0.26);
       if (a2 > 0.01) {
-        drawNestedSpecimenVault3D(ctx, W, H, U, {
-          cx: W * 0.60 + shX, cy: H * 0.48 + shY,
-          closeProg: seg(t, T.v2Line2, T.v2Line3 - 0.65),
-          yaw: 0.28 + Math.sin(t * 0.45) * 0.22,
-          pitch: 0.20 + Math.cos(t * 0.35) * 0.06,
-          alpha: a2,
+        drawArchiveVaultWall3D(ctx, W, H, U, {
+          closeProg: seg(t, T.v2Line2 + 0.1, T.v2Line3 - 0.55), time: t, alpha: a2,
         });
       }
   
-      // ── 5. VERSE 2 LINE 3 (15.55–20.39s · 「あなたはもう 私のもの」): Overhead 8-Lamp Surgical Light + Ownership Caliper! ──
-      const a3 = win(t, T.v2Line3 - 0.45, T.v2Zutto1 + 0.55, 0.65, 0.65);
+      // LINE 3 (15.55–20.39s · 「あなたはもう 私のもの」): Full-Bleed Panoramic Surgical Observation Gallery!
+      const a3 = cleanScene(t, T.v2Line3 + 0.02, T.v2Zutto1 - 0.04, 0.26, 0.26);
       if (a3 > 0.01) {
         drawSurgicalLampSpecimen(ctx, W, H, U, {
-          time: t, lockProg: seg(t, T.v2Line3, T.v2Line3 + 1.8),
-          beatPulse: bp, alpha: a3,
+          time: t, lockProg: seg(t, T.v2Line3, T.v2Line3 + 1.8), beatPulse: bp, alpha: a3,
         });
       }
   
-      // ── 6. VERSE 2 LINE 4 (20.39–26.02s · 「ずっと ずっと ずっと」): Sculptural 3D Spinning Infinity (∞) in Mirror Corridor! ──
-      const a4 = win(t, T.v2Zutto1 - 0.40, T.pre2Line1 + 0.55, 0.60, 0.65);
+      // LINE 4 (20.39–26.02s · 「ずっと ずっと ずっと」): Full-Bleed Sculptural 3D Infinity (∞) Ribbon & Colonnade Tunnel!
+      const a4 = cleanScene(t, T.v2Zutto1 + 0.02, T.pre2Line1 - 0.04, 0.26, 0.26);
       if (a4 > 0.01) {
         const echoes = t >= T.v2Zutto3 ? 4 : (t >= T.v2Zutto2 ? 2.5 : 1);
         drawInfinityCorridor3D(ctx, W, H, U, {
-          time: t, travel: Math.max(0, t - T.v2Zutto1) * 1.45,
-          echoes, beatPulse: bp, alpha: a4,
+          time: t, travel: Math.max(0, t - T.v2Zutto1) * 1.45, echoes, beatPulse: bp, alpha: a4,
         });
       }
   
-      // ── 7. PRE-CHORUS 2 LINE 1 (26.02–30.57s · 「終わってしまう前に 終わらせよう」): Giant Monochrome Clockface Severed! ──
-      const a5 = win(t, T.pre2Line1 - 0.40, T.pre2Line2 + 0.55, 0.60, 0.65);
+      // LINE 5 (26.02–30.57s · 「終わってしまう前に 終わらせよう」): Full-Width Interlocking Monochrome Clockwork Hall!
+      const a5 = cleanScene(t, T.pre2Line1 + 0.02, T.pre2Line2 - 0.04, 0.26, 0.26);
       if (a5 > 0.01) {
-        drawSeveredClockface(ctx, W, H, U, {
-          cx: W * 0.50 + shX, cy: H * 0.45 + shY,
-          time: -t * 1.25,
-          splitProg: seg(t, T.pre2Line1 + 1.8, T.pre2Line2 - 0.15),
-          beatPulse: bp, alpha: a5,
+        drawClockworkHorizon3D(ctx, W, H, U, {
+          time: t, splitProg: seg(t, T.pre2Line1 + 1.75, T.pre2Line2 - 0.18), beatPulse: bp, alpha: a5,
         });
       }
   
-      // ── 8. PRE-CHORUS 2 LINE 2 (30.57–37.20s · 「腐りきった おままごと」): Warped Melting Playhouse & Charcoal Ink Rot! ──
-      const a6 = win(t, T.pre2Line2 - 0.40, DUR - 0.15, 0.65, 1.35);
+      // LINE 6 (30.57–37.20s · 「腐りきった おままごと」): Full-Bleed Warped Melting Playhouse Cathedral & Ink Stalactites!
+      const a6 = cleanScene(t, T.pre2Line2 + 0.02, DUR - 1.35, 0.26, 0.65);
       if (a6 > 0.01) {
         drawRottedPlayhouseInk(ctx, W, H, U, {
-          rotProg: seg(t, T.pre2Line2, DUR - 1.5),
-          time: t, alpha: a6,
+          rotProg: seg(t, T.pre2Line2, DUR - 1.6), time: t, alpha: a6,
         });
       }
   
-      // Seamless Mirror-Pond Horizon rising across the final 1.45s to match Ch.05 Bridge frame 0.00s!
+      // Seamless Mirror-Pond Horizon rising cleanly AFTER rot exits (no overlap!) to match Ch.05 Bridge frame 0.00s!
       if (bridgeHorizon > 0.01) {
         ctx.save();
-        ctx.strokeStyle = `rgba(218, 224, 236, ${0.34 * bridgeHorizon})`;
+        ctx.strokeStyle = `rgba(218, 224, 236, ${0.36 * bridgeHorizon})`;
         ctx.lineWidth = 1.2 * U;
-        ctx.beginPath(); ctx.moveTo(0, H * 0.42); ctx.lineTo(W, H * 0.42); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, H * 0.44); ctx.lineTo(W, H * 0.44); ctx.stroke();
         ctx.restore();
       }
   

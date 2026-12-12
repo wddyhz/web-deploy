@@ -5,6 +5,14 @@
 import { clamp, lerp, seg, win, ease, hash, noise1, snap } from '../motion.js';
 import { PAL, createCam3D, rotX, rotY, rotZ } from './kinetic3d.js';
 
+// ── Clean Non-Overlapping Scene Gate (Guarantees ZERO messy double-exposure ghosting between scenes!) ──
+export function cleanScene(t, t0, t1, fadeIn = 0.22, fadeOut = 0.22) {
+  if (t <= t0 || t >= t1) return 0;
+  const aIn = fadeIn > 0 ? ease.outCubic(clamp((t - t0) / fadeIn)) : 1;
+  const aOut = fadeOut > 0 ? ease.inCubic(clamp((t1 - t) / fadeOut)) : 1;
+  return clamp(Math.min(aIn, aOut));
+}
+
 // ── Natural Heavy Half-Time Heartbeat (92 BPM = 1.53 beats/s instead of twitchy 184 BPM!) ──
 export function heavyLubDub(globalT, bpm = 184, strength = 1.0) {
   if (strength <= 0.001) return 0;
@@ -959,154 +967,168 @@ export function drawDriedPlayhouseDesert(ctx, W, H, U, { crackProg = 0, crumbleP
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// PART 2: BESPOKE MONOCHROME SCENES FOR CH.04, CH.05 BRIDGE & CH.06 OUTRO
+// PART 2: FULL-BLEED 16:9 WIDESCREEN SCENES FOR CH.04, CH.05 BRIDGE & CH.06 OUTRO
+// (ZERO weird oval faces, ZERO abrupt floating doors, ZERO empty side margins!)
 // ═══════════════════════════════════════════════════════════════════════════
 
-// ── CH.04 LINE 1 (「柔らかい指 優しい顔」): Flowing Gossamer Silk Ribbons & Minimalist Closed-Eye Contour Mask! ──
-export function drawSilkVeilMask(ctx, W, H, U, { time = 0, progress = 0, alpha = 1 } = {}) {
+// ── CH.04 LINE 1 (「柔らかい指 優しい顔」): Full-Bleed 16:9 Monochrome Silk Curtain Cathedral & Moonlight Shafts! ──
+export function drawSilkVeilCathedral(ctx, W, H, U, { time = 0, progress = 0, alpha = 1 } = {}) {
   if (alpha <= 0.01) return;
   ctx.save();
   ctx.globalAlpha = clamp(alpha);
-  const cx = W * 0.5, cy = H * 0.45;
+  const rev = ease.outCubic(clamp(progress * 1.4));
 
-  // 1. Five delicate flowing monochrome silk contour ribbons breathing softly across the 16:9 canvas
-  for (let r = 0; r < 5; r++) {
-    const yBase = cy + (r - 2) * 58 * U;
-    ctx.strokeStyle = `rgba(232, 236, 244, ${0.14 + (r === 2 ? 0.22 : 0.08)})`;
-    ctx.lineWidth = (r === 2 ? 1.8 : 1.1) * U;
+  // 1. Five diagonal soft silver moonlight beams slicing across the full 1920x1080 hall!
+  for (let b = 0; b < 5; b++) {
+    const bx = lerp(W * 0.08, W * 0.92, b / 4) + Math.sin(time * 0.4 + b) * 35 * U;
+    const bw = (95 + (b % 2) * 55) * U;
+    const bg = ctx.createLinearGradient(bx, 0, bx - 220 * U, H);
+    bg.addColorStop(0, `rgba(236, 240, 248, ${0.13 * rev})`);
+    bg.addColorStop(0.55, `rgba(196, 204, 218, ${0.06 * rev})`);
+    bg.addColorStop(1, 'rgba(14, 16, 22, 0)');
+    ctx.fillStyle = bg;
     ctx.beginPath();
-    for (let i = 0; i <= 90; i++) {
-      const u = i / 90;
-      const x = u * W;
-      const wave = Math.sin(u * Math.PI * 3.0 + time * 1.15 + r * 0.7) * 42 * U
-        + Math.cos(u * Math.PI * 5.0 - time * 0.8 + r) * 14 * U;
-      const y = yBase + wave * Math.sin(u * Math.PI);
+    ctx.moveTo(bx - bw, 0); ctx.lineTo(bx + bw, 0);
+    ctx.lineTo(bx + bw - 260 * U, H); ctx.lineTo(bx - bw - 260 * U, H);
+    ctx.closePath(); ctx.fill();
+  }
+
+  // 2. Fourteen full-height sheer monochrome silk drapes swaying gently edge-to-edge across the entire widescreen!
+  const drapes = 14;
+  for (let d = 0; d < drapes; d++) {
+    const u = d / (drapes - 1);
+    const xBase = lerp(W * 0.04, W * 0.96, u);
+    const depth = 0.45 + 0.55 * Math.abs(u - 0.5) * 2; // Deeper, bolder curtains flanking left & right edges!
+    const swayAmp = (22 + depth * 32) * U;
+    const steps = 36;
+
+    // Translucent silk curtain panel strip
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const v = i / steps;
+      const y = v * H;
+      const wave = Math.sin(v * Math.PI * 2.2 - time * 1.35 + d * 0.65) * swayAmp * (0.2 + v * 0.8);
+      const x = xBase + wave;
       i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
     }
-    ctx.stroke();
-  }
-
-  // 2. Minimalist Fine-Line Porcelain Mask Silhouette (Serene Closed Eyes — Uncanny Gentle Tenderness!)
-  const rev = ease.outCubic(clamp(progress * 1.4));
-  ctx.save();
-  ctx.translate(cx, cy - 18 * U);
-  const mw = 175 * U, mh = 225 * U;
-
-  // Delicate geometric oval face contour
-  ctx.strokeStyle = `rgba(242, 244, 248, ${0.78 * rev})`;
-  ctx.lineWidth = 2.0 * U;
-  ctx.beginPath();
-  ctx.moveTo(0, -mh);
-  ctx.bezierCurveTo(mw * 1.15, -mh * 0.92, mw * 1.05, mh * 0.35, 0, mh);
-  ctx.bezierCurveTo(-mw * 1.05, mh * 0.35, -mw * 1.15, -mh * 0.92, 0, -mh);
-  ctx.stroke();
-
-  // Inner architectural symmetry axis & soft cheekbones
-  ctx.strokeStyle = `rgba(184, 192, 207, ${0.26 * rev})`;
-  ctx.lineWidth = 1.0 * U;
-  ctx.beginPath();
-  ctx.moveTo(0, -mh * 0.85); ctx.lineTo(0, mh * 0.85);
-  ctx.moveTo(-mw * 0.78, -14 * U); ctx.lineTo(mw * 0.78, -14 * U);
-  ctx.stroke();
-
-  // Serene closed eyelashes (calm gentle arcs!)
-  ctx.strokeStyle = `rgba(242, 244, 248, ${0.90 * rev})`;
-  ctx.lineWidth = 2.4 * U;
-  for (const side of [-1, 1]) {
-    ctx.beginPath();
-    ctx.moveTo(side * 28 * U, -24 * U);
-    ctx.quadraticCurveTo(side * 68 * U, -4 * U, side * 108 * U, -26 * U);
-    ctx.stroke();
-  }
-
-  // Delicate geometric fingertips gently cradling the chin from below!
-  const reach = ease.outCubic(clamp(progress * 1.1));
-  ctx.strokeStyle = `rgba(224, 228, 238, ${0.62 * reach})`;
-  ctx.lineWidth = 1.6 * U;
-  for (const side of [-1, 1]) {
-    for (let f = 0; f < 3; f++) {
-      const fx0 = side * (165 + f * 38) * U;
-      const fy0 = mh + (125 - reach * 55) * U;
-      const fx1 = side * (48 + f * 32) * U;
-      const fy1 = mh - (18 - f * 16) * U;
-      ctx.beginPath();
-      ctx.moveTo(fx0, fy0);
-      ctx.quadraticCurveTo(lerp(fx0, fx1, 0.55), fy1 + 48 * U, fx1, fy1);
-      ctx.stroke();
+    for (let i = steps; i >= 0; i--) {
+      const v = i / steps;
+      const y = v * H;
+      const wave = Math.sin(v * Math.PI * 2.2 - time * 1.35 + d * 0.65 + 0.35) * swayAmp * (0.2 + v * 0.8);
+      ctx.lineTo(xBase + (42 + depth * 44) * U + wave, y);
     }
+    ctx.closePath();
+    ctx.fillStyle = `rgba(220, 226, 238, ${(0.032 + depth * 0.048) * rev})`;
+    ctx.fill();
+
+    // Crisp leading silk hem contour line
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const v = i / steps;
+      const y = v * H;
+      const wave = Math.sin(v * Math.PI * 2.2 - time * 1.35 + d * 0.65) * swayAmp * (0.2 + v * 0.8);
+      const x = xBase + wave;
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    ctx.strokeStyle = `rgba(242, 244, 248, ${(0.18 + depth * 0.38) * rev})`;
+    ctx.lineWidth = (1.1 + depth * 0.9) * U;
+    ctx.stroke();
   }
-  ctx.restore();
+
+  // 3. Delicate horizontal breath-wave strings spanning full width
+  for (let r = 0; r < 4; r++) {
+    const yb = H * (0.26 + r * 0.16);
+    ctx.strokeStyle = `rgba(232, 236, 244, ${0.18 * rev})`;
+    ctx.lineWidth = 1.15 * U;
+    ctx.beginPath();
+    for (let i = 0; i <= 80; i++) {
+      const u = i / 80;
+      const y = yb + Math.sin(u * Math.PI * 4 + time * 1.4 + r) * 28 * U * Math.sin(u * Math.PI);
+      i ? ctx.lineTo(u * W, y) : ctx.moveTo(u * W, y);
+    }
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
-// ── CH.04 LINE 2 (「とられないように ここにしまおう」): 4 Nested 3D Isometric Glass-and-Steel Specimen Vaults Closing! ──
-export function drawNestedSpecimenVault3D(ctx, W, H, U, { cx = W * 0.60, cy = H * 0.48, closeProg = 0, yaw = 0.35, pitch = 0.22, alpha = 1 } = {}) {
+// ── CH.04 LINE 2 (「とられないように ここにしまおう」): Full-Width 3×3 Architectural Specimen Vault Wall & Blast Shutters! ──
+export function drawArchiveVaultWall3D(ctx, W, H, U, { closeProg = 0, time = 0, alpha = 1 } = {}) {
   if (alpha <= 0.01) return;
   ctx.save();
   ctx.globalAlpha = clamp(alpha);
-  const proj = createCam3D({ W, H, pos: [0, 0, 7.2], target: [0, 0, 0], fov: 1.02, cx, cy });
-  const edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
 
-  // 4 nested 3D glass/steel caskets locking shut layer by layer from outer to inner!
-  const layers = [2.45, 1.92, 1.42, 0.95];
-  for (let L = 0; L < layers.length; L++) {
-    const loc = ease.outExpo(clamp(closeProg * layers.length - L * 0.72));
-    if (loc <= 0.01) continue;
-    const h = lerp(layers[L] * 1.48, layers[L], loc);
-    const rotA = yaw + (L % 2 === 0 ? 1 : -1) * (1 - loc) * 0.35;
-    const verts = [
-      [-h,-h,-h],[h,-h,-h],[h,h,-h],[-h,h,-h],
-      [-h,-h, h],[h,-h, h],[h,h, h],[-h,h, h],
-    ].map(v => rotY(rotX(v, pitch), rotA));
-    const p = verts.map(v => proj(v[0], v[1], v[2]));
+  // Occupies full right 74% of the 1920x1080 widescreen cleanly beside the vertical 「蔵」 plate (x = 400..1860)!
+  const x0 = 408 * U, y0 = 96 * U;
+  const totalW = W - 466 * U, totalH = H - 192 * U;
+  const cols = 3, rows = 3;
+  const gap = 18 * U;
+  const cw = (totalW - gap * (cols - 1)) / cols;
+  const ch = (totalH - gap * (rows - 1)) / rows;
 
-    // Frosted glass front sheen
-    if (p[4] && p[5] && p[6] && p[7]) {
-      ctx.fillStyle = `rgba(220, 224, 234, ${0.035 * loc})`;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const idx = r * cols + c;
+      const cx = x0 + c * (cw + gap);
+      const cy = y0 + r * (ch + gap);
+      const cellClose = ease.outExpo(clamp(closeProg * 1.65 - hash(idx, 401) * 0.45));
+
+      // Deep perspective interior chamber walls inside EVERY vault cell!
+      const insetX = cw * 0.22, insetY = ch * 0.24;
+      ctx.fillStyle = 'rgba(18, 20, 28, 0.78)';
+      ctx.fillRect(cx, cy, cw, ch);
+
+      ctx.strokeStyle = 'rgba(184, 192, 207, 0.28)';
+      ctx.lineWidth = 1.1 * U;
+      ctx.strokeRect(cx + insetX, cy + insetY, cw - insetX * 2, ch - insetY * 2);
       ctx.beginPath();
-      ctx.moveTo(p[4].x, p[4].y); ctx.lineTo(p[5].x, p[5].y);
-      ctx.lineTo(p[6].x, p[6].y); ctx.lineTo(p[7].x, p[7].y);
-      ctx.closePath(); ctx.fill();
-    }
+      ctx.moveTo(cx, cy); ctx.lineTo(cx + insetX, cy + insetY);
+      ctx.moveTo(cx + cw, cy); ctx.lineTo(cx + cw - insetX, cy + insetY);
+      ctx.moveTo(cx, cy + ch); ctx.lineTo(cx + insetX, cy + ch - insetY);
+      ctx.moveTo(cx + cw, cy + ch); ctx.lineTo(cx + cw - insetX, cy + ch - insetY);
+      ctx.stroke();
 
-    for (let e = 0; e < edges.length; e++) {
-      const [a, b] = edges[e];
-      if (!p[a] || !p[b]) continue;
-      const isFront = e >= 4 && e < 8;
-      ctx.strokeStyle = L === 0 || L === 3
-        ? `rgba(242, 244, 248, ${(isFront ? 0.80 : 0.42) * loc})`
-        : `rgba(176, 184, 200, ${(isFront ? 0.52 : 0.28) * loc})`;
-      ctx.lineWidth = (L === 0 ? 2.1 : 1.3) * U;
-      ctx.beginPath(); ctx.moveTo(p[a].x, p[a].y); ctx.lineTo(p[b].x, p[b].y); ctx.stroke();
-    }
-  }
+      // Heavy monochrome twin sliding steel blast doors clamping shut from left & right inside each vault!
+      const leafW = (cw * 0.5) * cellClose;
+      if (leafW > 2) {
+        ctx.fillStyle = 'rgba(34, 38, 48, 0.88)';
+        ctx.fillRect(cx, cy, leafW, ch);
+        ctx.fillRect(cx + cw - leafW, cy, leafW, ch);
+        // Diagonal caution/structural engraving on shutters
+        ctx.strokeStyle = 'rgba(232, 236, 244, 0.42)';
+        ctx.lineWidth = 1.4 * U;
+        ctx.beginPath();
+        ctx.moveTo(cx + leafW, cy); ctx.lineTo(cx + leafW, cy + ch);
+        ctx.moveTo(cx + cw - leafW, cy); ctx.lineTo(cx + cw - leafW, cy + ch);
+        ctx.stroke();
+      }
 
-  // Preserved Tiny Monochrome Geometric Crystal Rose / Specimen suspended at vault core!
-  const coreP = proj(0, 0, 0);
-  if (coreP) {
-    const r = 44 * U;
-    ctx.save();
-    ctx.translate(coreP.x, coreP.y);
-    ctx.rotate(yaw * 0.5);
-    for (let k = 0; k < 6; k++) {
-      const a = (k / 6) * Math.PI * 2;
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(Math.cos(a - 0.28) * r, Math.sin(a - 0.28) * r);
-      ctx.lineTo(Math.cos(a) * r * 1.32, Math.sin(a) * r * 1.32);
-      ctx.lineTo(Math.cos(a + 0.28) * r, Math.sin(a + 0.28) * r);
-      ctx.closePath();
-      const gv = Math.round(lerp(95, 232, k / 5));
-      ctx.fillStyle = `rgb(${gv}, ${gv + 2}, ${gv + 5})`;
-      ctx.fill();
-      ctx.strokeStyle = '#0E1016'; ctx.lineWidth = 1.2 * U; ctx.stroke();
+      // Horizontal mechanical deadbolt bar snapping across once closed!
+      if (cellClose > 0.75) {
+        const boltK = ease.outExpo((cellClose - 0.75) / 0.25);
+        const by = cy + ch * 0.5;
+        ctx.strokeStyle = '#F2F4F8';
+        ctx.lineWidth = 3.0 * U;
+        ctx.beginPath();
+        ctx.moveTo(cx + cw * 0.5 - cw * 0.44 * boltK, by);
+        ctx.lineTo(cx + cw * 0.5 + cw * 0.44 * boltK, by);
+        ctx.stroke();
+      }
+
+      // Crisp outer vault cell frame & serial stamp
+      ctx.strokeStyle = idx === 4 ? 'rgba(242, 244, 248, 0.88)' : 'rgba(218, 224, 236, 0.52)';
+      ctx.lineWidth = (idx === 4 ? 2.2 : 1.4) * U;
+      ctx.strokeRect(cx, cy, cw, ch);
+
+      ctx.fillStyle = 'rgba(184, 192, 207, 0.56)';
+      ctx.font = `400 ${11.5 * U}px "ConsolaLocal", monospace`;
+      ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      ctx.fillText(`BOX·0${idx + 1}`, cx + 10 * U, cy + 9 * U);
     }
-    ctx.restore();
   }
   ctx.restore();
 }
 
-// ── CH.04 LINE 3 (「あなたはもう 私のもの」): Overhead 8-Lamp Surgical Light + Clinical Ownership Caliper Frame! ──
+// ── CH.04 LINE 3 (「あなたはもう 私のもの」): Full-Bleed 16:9 Panoramic Surgical Observation Gallery! ──
 export function drawSurgicalLampSpecimen(ctx, W, H, U, { time = 0, lockProg = 0, beatPulse = 0, alpha = 1 } = {}) {
   if (alpha <= 0.01) return;
   ctx.save();
@@ -1114,12 +1136,39 @@ export function drawSurgicalLampSpecimen(ctx, W, H, U, { time = 0, lockProg = 0,
   const cx = W * 0.5, cy = H * 0.46;
   const k = ease.outExpo(clamp(lockProg));
 
-  // Stark overhead surgical operating light ring (8 luminous monochrome lamp pods — iconic MARETU circle motif!)
-  const ringR = 250 * U;
-  ctx.strokeStyle = 'rgba(232, 236, 244, 0.42)';
+  // 1. FULL-BLEED LEFT & RIGHT FLANKING CLINICAL OBSERVATION PANELS (fills the entire 1920px width!)
+  for (const side of [-1, 1]) {
+    const px = side < 0 ? 54 * U : W - 364 * U;
+    const pw = 310 * U, ph = H - 240 * U, py = 104 * U;
+    ctx.strokeStyle = 'rgba(218, 224, 236, 0.28)';
+    ctx.lineWidth = 1.2 * U;
+    ctx.strokeRect(px, py, pw, ph);
+
+    // Horizontal clinical scan / telemetry rule bars spanning the side columns!
+    for (let row = 0; row < 12; row++) {
+      const ry = py + 36 * U + row * ((ph - 72 * U) / 11);
+      const frac = 0.25 + 0.65 * Math.abs(Math.sin(time * 1.1 + row * 0.7 + side));
+      ctx.strokeStyle = 'rgba(184, 192, 207, 0.16)';
+      ctx.beginPath(); ctx.moveTo(px + 20 * U, ry); ctx.lineTo(px + pw - 20 * U, ry); ctx.stroke();
+      ctx.fillStyle = row % 4 === 0 ? 'rgba(242, 244, 248, 0.52)' : 'rgba(184, 192, 207, 0.26)';
+      ctx.fillRect(px + 20 * U, ry - 4 * U, (pw - 40 * U) * frac, 8 * U);
+    }
+
+    // Diagonal laser sightline connecting side observation wall straight into central surgical ring!
+    ctx.strokeStyle = 'rgba(232, 236, 244, 0.22)';
+    ctx.lineWidth = 1.1 * U;
+    ctx.beginPath();
+    ctx.moveTo(side < 0 ? px + pw : px, py); ctx.lineTo(cx + side * 340 * U, cy - 260 * U);
+    ctx.moveTo(side < 0 ? px + pw : px, py + ph); ctx.lineTo(cx + side * 340 * U, cy + 260 * U);
+    ctx.stroke();
+  }
+
+  // 2. Monumental Overhead 8-Lamp Surgical Light Array spanning wide!
+  const ringR = 265 * U;
+  ctx.strokeStyle = 'rgba(232, 236, 244, 0.44)';
   ctx.lineWidth = 2.0 * U;
-  ctx.beginPath(); ctx.arc(cx, cy, ringR * 1.34, 0, Math.PI * 2); ctx.stroke();
-  ctx.strokeStyle = 'rgba(184, 192, 207, 0.24)';
+  ctx.beginPath(); ctx.arc(cx, cy, ringR * 1.36, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(184, 192, 207, 0.26)';
   ctx.lineWidth = 1.2 * U;
   ctx.beginPath(); ctx.arc(cx, cy, ringR * 0.68, 0, Math.PI * 2); ctx.stroke();
 
@@ -1129,25 +1178,28 @@ export function drawSurgicalLampSpecimen(ctx, W, H, U, { time = 0, lockProg = 0,
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
     const lx = Math.cos(a) * ringR, ly = Math.sin(a) * ringR;
-    const podR = (42 + beatPulse * 4) * U;
-    const lg = ctx.createRadialGradient(lx, ly, 4 * U, lx, ly, podR * 1.6);
+    const podR = (44 + beatPulse * 4) * U;
+    const lg = ctx.createRadialGradient(lx, ly, 4 * U, lx, ly, podR * 1.65);
     lg.addColorStop(0, 'rgba(255, 255, 255, 0.34)');
     lg.addColorStop(0.55, 'rgba(218, 224, 236, 0.12)');
     lg.addColorStop(1, 'rgba(14, 16, 22, 0)');
     ctx.fillStyle = lg;
-    ctx.beginPath(); ctx.arc(lx, ly, podR * 1.6, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(lx, ly, podR * 1.65, 0, Math.PI * 2); ctx.fill();
 
-    ctx.strokeStyle = 'rgba(242, 244, 248, 0.82)';
+    ctx.strokeStyle = 'rgba(242, 244, 248, 0.84)';
     ctx.lineWidth = 2.0 * U;
     ctx.beginPath(); ctx.arc(lx, ly, podR, 0, Math.PI * 2); ctx.stroke();
     ctx.beginPath(); ctx.arc(lx, ly, podR * 0.46, 0, Math.PI * 2); ctx.stroke();
   }
   ctx.restore();
 
-  // Four clinical ownership targeting corner brackets locking inward + specimen barcode strips!
-  const bw = lerp(740, 440, k) * U;
-  const bh = lerp(420, 320, k) * U;
-  const brk = 46 * U;
+  // 3. Full-Width Horizontal Caliper Hairlines + Tightening Corner Brackets!
+  const bw = lerp(780, 480, k) * U;
+  const bh = lerp(420, 325, k) * U;
+  const brk = 50 * U;
+  ctx.strokeStyle = 'rgba(232, 236, 244, 0.24)'; ctx.lineWidth = 1.0 * U;
+  ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(W, cy); ctx.stroke();
+
   ctx.strokeStyle = '#F2F4F8'; ctx.lineWidth = 3.0 * U;
   for (const sx of [-1, 1]) {
     for (const sy of [-1, 1]) {
@@ -1158,7 +1210,6 @@ export function drawSurgicalLampSpecimen(ctx, W, H, U, { time = 0, lockProg = 0,
     }
   }
 
-  // Stark specimen barcode strip on top-right of locking frame
   const bx0 = cx + bw - 140 * U, by0 = cy - bh - 34 * U;
   ctx.fillStyle = 'rgba(232, 236, 244, 0.72)';
   let curX = bx0;
@@ -1170,45 +1221,54 @@ export function drawSurgicalLampSpecimen(ctx, W, H, U, { time = 0, lockProg = 0,
   ctx.font = `400 ${13 * U}px "ConsolaLocal", monospace`;
   ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(218, 224, 236, 0.74)';
   ctx.fillText('SPECIMEN · LOCKED', cx - bw + 8 * U, by0 + 16 * U);
-
   ctx.restore();
 }
 
-// ── CH.04 LINE 4 (「ずっと ずっと ずっと」): Sculptural 3D Spinning Infinity (∞) Lemniscate in Mirror Corridor! ──
+// ── CH.04 LINE 4 (「ずっと ずっと ずっと」): Full-Bleed 16:9 Sculptural 3D Infinity (∞) Ribbon & Colonnade Tunnel! ──
 export function drawInfinityCorridor3D(ctx, W, H, U, { time = 0, travel = 0, echoes = 1, beatPulse = 0, alpha = 1 } = {}) {
   if (alpha <= 0.01) return;
   ctx.save();
   ctx.globalAlpha = clamp(alpha);
   const cx = W * 0.5, cy = H * 0.45;
-  const proj = createCam3D({ W, H, pos: [0, 0, 5.8], target: [0, 0, -4], fov: 1.08, cx, cy });
+  const proj = createCam3D({ W, H, pos: [0, 0, 5.2], target: [0, 0, -4], fov: 1.15, cx, cy });
 
-  // 1. Receding monochrome rectangular mirror frames rushing backward infinitely
+  // 1. Full-bleed edge-to-edge receding architectural corridor frames + vertical colonnade pillars!
   const sp = 1.25;
   const zShift = ((travel % sp) + sp) % sp;
   for (let i = 16; i >= 0; i--) {
-    const z = -i * sp + zShift + 1.5;
-    const fade = Math.pow(clamp(1 - i / 16), 1.4);
-    const hw = 4.6, hh = 2.6;
+    const z = -i * sp + zShift + 1.8;
+    const fade = Math.pow(clamp(1 - i / 16), 1.3);
+    const hw = 6.4, hh = 3.2;
     const p0 = proj(-hw, -hh, z), p1 = proj(hw, -hh, z), p2 = proj(hw, hh, z), p3 = proj(-hw, hh, z);
     if (!p0 || !p1 || !p2 || !p3) continue;
     ctx.strokeStyle = `rgba(218, 224, 236, ${fade * 0.36})`;
-    ctx.lineWidth = lerp(2.2, 0.7, i / 16) * U;
+    ctx.lineWidth = lerp(2.4, 0.7, i / 16) * U;
     ctx.beginPath();
     ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y);
     ctx.closePath(); ctx.stroke();
+
+    // Vertical flanking colonnade ribs filling left & right sides!
+    for (const sx of [-0.72, 0.72]) {
+      const colB = proj(hw * sx, -hh, z), colT = proj(hw * sx, hh, z);
+      if (colB && colT) {
+        ctx.strokeStyle = `rgba(184, 192, 207, ${fade * 0.24})`;
+        ctx.lineWidth = 1.2 * U;
+        ctx.beginPath(); ctx.moveTo(colB.x, colB.y); ctx.lineTo(colT.x, colT.y); ctx.stroke();
+      }
+    }
   }
 
-  // 2. Monumental Sculptural 3D Lemniscate (∞) Ribbon twisting through 3D space!
+  // 2. Giant Widescreen 3D Sculptural Lemniscate (∞) Spanning ~78% of 1920px Width!
   const drawLemniscate = (scaleM, zOff, rotYVal, lineCol, lw) => {
-    const steps = 120;
+    const steps = 130;
     const pts = [];
     for (let i = 0; i <= steps; i++) {
       const a = (i / steps) * Math.PI * 2;
       const denom = 1 + Math.sin(a) * Math.sin(a);
-      const x = (Math.cos(a) / denom) * 2.85 * scaleM;
-      const y = (Math.sin(a) * Math.cos(a) / denom) * 2.25 * scaleM;
-      const z = Math.sin(a * 2 + time * 1.4) * 0.65 * scaleM;
-      const v = rotY(rotX([x, y, z], Math.sin(time * 0.65) * 0.25), rotYVal);
+      const x = (Math.cos(a) / denom) * 4.45 * scaleM;
+      const y = (Math.sin(a) * Math.cos(a) / denom) * 2.85 * scaleM;
+      const z = Math.sin(a * 2 + time * 1.4) * 0.75 * scaleM;
+      const v = rotY(rotX([x, y, z], Math.sin(time * 0.65) * 0.22), rotYVal);
       const p = proj(v[0], v[1], v[2] + zOff);
       if (p) pts.push(p);
     }
@@ -1220,41 +1280,81 @@ export function drawInfinityCorridor3D(ctx, W, H, U, { time = 0, travel = 0, ech
     ctx.closePath(); ctx.stroke();
   };
 
-  // Concentric depth echoes multiplying on 「ずっと → ずっと ずっと → ずっと ずっと ずっと」!
   const layers = Math.max(1, Math.round(echoes));
   for (let L = layers - 1; L >= 0; L--) {
-    const sc = 1 + L * 0.22 + beatPulse * 0.05;
-    const al = L === 0 ? 0.94 : clamp(0.55 - L * 0.14, 0.15, 0.55);
-    drawLemniscate(sc, -L * 1.15, time * 0.45 + L * 0.12, `rgba(242, 244, 248, ${al})`, L === 0 ? 4.2 : 1.8);
+    const sc = 1 + L * 0.18 + beatPulse * 0.04;
+    const al = L === 0 ? 0.94 : clamp(0.56 - L * 0.12, 0.16, 0.56);
+    drawLemniscate(sc, -L * 1.05, Math.sin(time * 0.5) * 0.34 + L * 0.08, `rgba(242, 244, 248, ${al})`, L === 0 ? 4.4 : 1.9);
     if (L === 0) {
-      drawLemniscate(sc * 0.92, -0.05, time * 0.45, 'rgba(184, 192, 207, 0.56)', 1.5);
-      drawLemniscate(sc * 1.07,  0.05, time * 0.45, 'rgba(218, 224, 236, 0.48)', 1.4);
+      drawLemniscate(sc * 0.92, -0.05, Math.sin(time * 0.5) * 0.34, 'rgba(184, 192, 207, 0.56)', 1.5);
+      drawLemniscate(sc * 1.07,  0.05, Math.sin(time * 0.5) * 0.34, 'rgba(218, 224, 236, 0.48)', 1.4);
     }
   }
   ctx.restore();
 }
 
-// ── CH.04 LINE 6 (「腐りきった おままごと」): Warped Melting Playhouse Room & Spreading Charcoal Ink-Blot Rot! ──
+// ── CH.04 LINE 5 (「終わってしまう前に 終わらせよう」): Full-Width Interlocking Monochrome Clockwork Hall! ──
+export function drawClockworkHorizon3D(ctx, W, H, U, { time = 0, splitProg = 0, beatPulse = 0, alpha = 1 } = {}) {
+  if (alpha <= 0.01) return;
+  ctx.save();
+  ctx.globalAlpha = clamp(alpha);
+  const cx = W * 0.5, cy = H * 0.45;
+
+  // Flanking giant skeletal clockwork gears filling the left & right edges of the 1920px frame!
+  const drawFlankGear = (gx, gy, rad, teeth, rot, gAlpha) => {
+    ctx.save();
+    ctx.translate(gx, gy);
+    ctx.rotate(rot);
+    ctx.strokeStyle = `rgba(218, 224, 236, ${gAlpha})`;
+    ctx.lineWidth = 1.6 * U;
+    ctx.beginPath();
+    const n = teeth * 2;
+    for (let i = 0; i <= n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      const r = i % 2 === 0 ? rad : rad * 0.91;
+      i ? ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    ctx.closePath(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, rad * 0.62, 0, Math.PI * 2); ctx.stroke();
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * rad * 0.90, Math.sin(a) * rad * 0.90); ctx.stroke();
+    }
+    ctx.restore();
+  };
+
+  const freeze = clamp(splitProg * 2.2);
+  const gRot = lerp(time * 0.65, 0.4, ease.outCubic(freeze));
+  drawFlankGear(W * 0.08, cy - 30 * U, 340 * U, 28,  gRot, 0.34);
+  drawFlankGear(W * 0.92, cy + 20 * U, 360 * U, 32, -gRot * 0.85, 0.34);
+  drawFlankGear(W * 0.24, cy + 260 * U, 210 * U, 18, -gRot * 1.4, 0.24);
+  drawFlankGear(W * 0.76, cy - 240 * U, 210 * U, 18,  gRot * 1.4, 0.24);
+
+  // Central severed gothic clockface cleanly interlocking with the flanking gears!
+  drawSeveredClockface(ctx, W, H, U, { cx, cy, time: -time * 1.25, splitProg, beatPulse, alpha: 1 });
+  ctx.restore();
+}
+
+// ── CH.04 LINE 6 (「腐りきった おままごと」): Full-Bleed 16:9 Warped Melting Playhouse Cathedral & Ink Stalactites! ──
 export function drawRottedPlayhouseInk(ctx, W, H, U, { rotProg = 0, time = 0, alpha = 1 } = {}) {
   if (alpha <= 0.01) return;
   ctx.save();
   ctx.globalAlpha = clamp(alpha);
   const k = ease.inOutCubic(clamp(rotProg));
-  const cx = W * 0.5, cy = H * 0.46;
+  const cx = W * 0.5, cy = H * 0.45;
 
-  // 1. Sagging, warped monochrome wireframe playhouse silhouette drooping downward into decay!
   const warp = (x, y) => {
-    const droop = k * (45 + 65 * Math.sin(x * 0.008 + time * 1.6)) * U;
-    const skew = k * Math.cos(y * 0.012 - time) * 32 * U;
+    const droop = k * (50 + 75 * Math.sin(x * 0.0055 + time * 1.6)) * U;
+    const skew = k * Math.cos(y * 0.01 - time) * 34 * U;
     return [x + skew, y + droop];
   };
 
-  // Warped pitched dollhouse frame
+  // Full-bleed edge-to-edge sagging playhouse architecture (sprawls across 0.04W..0.96W!)
   const house = [
-    [cx - 460 * U, cy + 160 * U], [cx + 460 * U, cy + 160 * U],
-    [cx + 460 * U, cy - 110 * U], [cx, cy - 340 * U], [cx - 460 * U, cy - 110 * U],
+    [W * 0.05, H * 0.72], [W * 0.95, H * 0.72],
+    [W * 0.95, H * 0.34], [cx, H * 0.07], [W * 0.05, H * 0.34],
   ];
-  ctx.strokeStyle = `rgba(218, 224, 236, ${0.58 * (1 - k * 0.45)})`;
+  ctx.strokeStyle = `rgba(218, 224, 236, ${0.58 * (1 - k * 0.42)})`;
   ctx.lineWidth = 2.0 * U;
   ctx.beginPath();
   for (let i = 0; i <= house.length; i++) {
@@ -1264,28 +1364,41 @@ export function drawRottedPlayhouseInk(ctx, W, H, U, { rotProg = 0, time = 0, al
   }
   ctx.stroke();
 
-  // Dripping obsidian & bone geometric stalactites melting down from the roof & table!
-  for (let i = 0; i < 24; i++) {
-    const u = i / 23;
-    const x = lerp(cx - 440 * U, cx + 440 * U, u);
-    const roofY = cy - 110 * U - (1 - Math.abs(u - 0.5) * 2) * 225 * U;
-    const dripLen = k * (90 + hash(i, 613) * 360) * U;
+  // Horizontal sagging perspective ribs across the entire 1920px width
+  for (let r = 0; r < 5; r++) {
+    const ry = H * (0.28 + r * 0.11);
+    ctx.strokeStyle = `rgba(184, 192, 207, ${0.22 * (1 - k * 0.3)})`;
+    ctx.lineWidth = 1.1 * U;
+    ctx.beginPath();
+    for (let s = 0; s <= 40; s++) {
+      const [wx, wy] = warp(lerp(W * 0.05, W * 0.95, s / 40), ry);
+      s ? ctx.lineTo(wx, wy) : ctx.moveTo(wx, wy);
+    }
+    ctx.stroke();
+  }
+
+  // 42 Dripping obsidian & dried-blood geometric stalactites weeping across the ENTIRE 1920px roof span!
+  for (let i = 0; i < 42; i++) {
+    const u = i / 41;
+    const x = lerp(W * 0.05, W * 0.95, u);
+    const roofY = H * 0.34 - (1 - Math.abs(u - 0.5) * 2) * (H * 0.27);
+    const dripLen = k * (85 + hash(i, 613) * 410) * U;
     if (dripLen < 4) continue;
-    const isDarkBlood = i % 6 === 2;
+    const isDarkBlood = i % 7 === 2;
     ctx.strokeStyle = isDarkBlood ? `rgba(156, 18, 34, ${0.72 * k})` : `rgba(218, 224, 236, ${0.42 * k})`;
-    ctx.lineWidth = (isDarkBlood ? 2.4 : 1.5) * U;
+    ctx.lineWidth = (isDarkBlood ? 2.4 : 1.4) * U;
     ctx.beginPath(); ctx.moveTo(x, roofY); ctx.lineTo(x, roofY + dripLen); ctx.stroke();
     ctx.fillStyle = isDarkBlood ? '#9C1222' : '#0A0B10';
     ctx.beginPath(); ctx.arc(x, roofY + dripLen, (4 + hash(i, 619) * 5) * U, 0, Math.PI * 2); ctx.fill();
   }
 
-  // Spreading irregular charcoal cellular decay polygons consuming the playhouse table!
-  for (let c = 0; c < 18; c++) {
+  // 30 Spreading irregular charcoal cellular decay polygons consuming the ENTIRE 16:9 viewport!
+  for (let c = 0; c < 30; c++) {
     const loc = ease.outExpo(clamp(k * 1.45 - hash(c, 641) * 0.55));
     if (loc <= 0.01) continue;
-    const px = cx + (hash(c, 647) - 0.5) * 760 * U;
-    const py = cy + (hash(c, 653) - 0.5) * 360 * U;
-    const rad = (28 + hash(c, 659) * 86) * U * loc;
+    const px = lerp(W * 0.08, W * 0.92, hash(c, 647));
+    const py = lerp(H * 0.16, H * 0.72, hash(c, 653));
+    const rad = (34 + hash(c, 659) * 96) * U * loc;
     const sides = 5 + (c % 3);
     ctx.beginPath();
     for (let s = 0; s < sides; s++) {
@@ -1297,48 +1410,79 @@ export function drawRottedPlayhouseInk(ctx, W, H, U, { rotProg = 0, time = 0, al
     ctx.closePath();
     ctx.fillStyle = 'rgba(8, 9, 13, 0.88)';
     ctx.fill();
-    ctx.strokeStyle = c % 5 === 0 ? `rgba(152, 18, 34, ${0.65 * loc})` : `rgba(196, 202, 214, ${0.42 * loc})`;
+    ctx.strokeStyle = c % 6 === 0 ? `rgba(152, 18, 34, ${0.65 * loc})` : `rgba(196, 202, 214, ${0.42 * loc})`;
     ctx.lineWidth = 1.4 * U;
     ctx.stroke();
   }
   ctx.restore();
 }
 
-// ── CH.05 BRIDGE CYCLE 1 (「信じていた 信じていたのに」): Pitch-Black Mirror Pond with Falling Silver Raindrop Ripples! ──
-export function drawRainPondRipples3D(ctx, W, H, U, { time = 0, alpha = 1 } = {}) {
+// ── CH.05 BRIDGE (「信じていた」→「（信じていた）」): Unified Full-Bleed Rain-Pond Horizon & Reflected Flanking Ruined Colonnade! ──
+// Replaces the abrupt floating door with organic reflected architectural monolith pillars rising seamlessly out of the dark water!
+export function drawRainPondRipples3D(ctx, W, H, U, { time = 0, pillarRise = 0, alpha = 1 } = {}) {
   if (alpha <= 0.01) return;
   ctx.save();
   ctx.globalAlpha = clamp(alpha);
-  const horizonY = H * 0.42;
+  const horizonY = H * 0.44;
 
   // Razor-thin pale silver horizon line separating dark sky from pitch mirror pond
-  ctx.strokeStyle = 'rgba(218, 224, 236, 0.34)';
+  ctx.strokeStyle = 'rgba(218, 224, 236, 0.36)';
   ctx.lineWidth = 1.2 * U;
   ctx.beginPath(); ctx.moveTo(0, horizonY); ctx.lineTo(W, horizonY); ctx.stroke();
 
-  // 22 Deterministic falling raindrops & expanding perspective elliptical water ripples!
-  for (let i = 0; i < 22; i++) {
-    const period = 2.6 + hash(i, 809) * 2.2;
+  // Optional Cycle 2 Organic Evolution: Tall Slender Monochrome Colonnade Pillars Rising Out of the Water with Mirror Reflections!
+  const pK = ease.outCubic(clamp(pillarRise));
+  if (pK > 0.01) {
+    const pairs = 5;
+    for (let i = 0; i < pairs; i++) {
+      const depth = i / (pairs - 1); // 0 = distant near center, 1 = tall foreground flanking edges!
+      const spreadX = lerp(165, W * 0.44, Math.pow(depth, 1.15)) * U;
+      const pw = lerp(14, 58, depth) * U;
+      const ph = lerp(120, 410, depth) * U * pK;
+      const pa = lerp(0.18, 0.62, depth) * pK;
+
+      for (const side of [-1, 1]) {
+        const px = W * 0.5 + side * spreadX - pw * 0.5;
+        // Upper stone monolith standing silently above the water
+        ctx.fillStyle = `rgba(22, 25, 34, ${0.72 * pK})`;
+        ctx.fillRect(px, horizonY - ph, pw, ph);
+        ctx.strokeStyle = `rgba(232, 236, 244, ${pa})`;
+        ctx.lineWidth = (1.1 + depth * 0.9) * U;
+        ctx.strokeRect(px, horizonY - ph, pw, ph);
+
+        // Inverted shimmered reflection mirrored underneath the water horizon!
+        const reflH = ph * 0.72;
+        const rg = ctx.createLinearGradient(0, horizonY, 0, horizonY + reflH);
+        rg.addColorStop(0, `rgba(218, 224, 236, ${pa * 0.42})`);
+        rg.addColorStop(1, 'rgba(14, 16, 22, 0)');
+        ctx.strokeStyle = rg;
+        ctx.lineWidth = (1.0 + depth * 0.7) * U;
+        ctx.strokeRect(px, horizonY, pw, reflH);
+      }
+    }
+  }
+
+  // 26 Deterministic falling raindrops & expanding perspective elliptical water ripples across full 1920px width!
+  for (let i = 0; i < 26; i++) {
+    const period = 2.4 + hash(i, 809) * 2.0;
     const phase = ((time + hash(i, 821) * period) % period) / period;
-    const depth = 0.16 + hash(i, 827) * 0.84; // 0 = near horizon, 1 = close foreground
-    const rx = lerp(W * 0.12, W * 0.88, hash(i, 839));
-    const ry = lerp(horizonY + 26 * U, H * 0.86, Math.pow(depth, 1.45));
+    const depth = 0.14 + hash(i, 827) * 0.86;
+    const rx = lerp(W * 0.05, W * 0.95, hash(i, 839));
+    const ry = lerp(horizonY + 24 * U, H * 0.88, Math.pow(depth, 1.42));
 
     if (phase < 0.22) {
-      // Falling vertical monochrome raindrop streak approaching the water surface
       const u = phase / 0.22;
       const dropY = lerp(-40 * U, ry, u);
-      const streak = (28 + depth * 54) * U;
+      const streak = (28 + depth * 56) * U;
       ctx.strokeStyle = `rgba(232, 236, 244, ${0.48 * depth})`;
       ctx.lineWidth = (1.0 + depth * 0.8) * U;
       ctx.beginPath(); ctx.moveTo(rx, dropY - streak); ctx.lineTo(rx, dropY); ctx.stroke();
     } else {
-      // Expanding concentric perspective elliptical ripples on the pitch mirror pond!
       const u = (phase - 0.22) / 0.78;
       for (let ring = 0; ring < 2; ring++) {
         const ru = clamp(u - ring * 0.14, 0, 1);
         if (ru <= 0.005) continue;
-        const radX = lerp(8, 180 + depth * 220, ease.outCubic(ru)) * U;
+        const radX = lerp(8, 190 + depth * 230, ease.outCubic(ru)) * U;
         const radY = radX * lerp(0.14, 0.26, depth);
         const ra = Math.pow(1 - ru, 1.5) * (0.68 - ring * 0.26) * (0.45 + depth * 0.55);
         ctx.strokeStyle = `rgba(236, 240, 248, ${ra})`;
@@ -1350,49 +1494,110 @@ export function drawRainPondRipples3D(ctx, W, H, U, { time = 0, alpha = 1 } = {}
   ctx.restore();
 }
 
-// ── CH.05 BRIDGE CYCLE 2 (「（信じていた 信じていたのに）」): Twin Ghostly Lit Doorways Receding Into Endless Mist! ──
-export function drawRecedingGhostDoorways(ctx, W, H, U, { time = 0, drift = 0, alpha = 1 } = {}) {
+// ── CH.06 OUTRO FINAL ENDING: Permanently Shattered Low-Poly Heart Shards Fallen Quietly Onto the Silent Horizon! ──
+// Once shattered at the final peak, the heart NEVER heals back together — its 25 silver-gray triangular facets
+// settle permanently across the tranquil horizontal flatline beneath a faint ghost wireframe memory of its silhouette!
+export function drawFallenBrokenHeartEnding(ctx, W, H, U, mesh, {
+  fallProg = 0,      // 0 = hovering shattered burst at center, 1 = permanently fallen & resting along horizonY!
+  horizonY = H * 0.615,
+  cx = W * 0.5,
+  cyStart = H * 0.42,
+  scale = 235,
+  peakGlint = 0,
+  alpha = 1,
+} = {}) {
   if (alpha <= 0.01) return;
   ctx.save();
   ctx.globalAlpha = clamp(alpha);
-  const cx = W * 0.5, cy = H * 0.45;
+  const k = ease.outCubic(clamp(fallProg));
+  const sc = scale * U;
 
-  // 9 Receding perspective monochrome doorways drifting silently backward into darkness
-  for (let i = 8; i >= 0; i--) {
-    const u = clamp((i / 8) + drift * 0.08, 0.02, 1.2);
-    const sc = Math.pow(0.76, i) * (1 - drift * 0.18);
-    const dw = 420 * sc * U;
-    const dh = 640 * sc * U;
-    const a = Math.pow(1 - i / 9, 1.2) * 0.78;
+  // 1. Faint Ghost Wireframe Memory of Where the Whole Heart Used to Hang (quiet, hollow, empty!)
+  const ghostCy = lerp(cyStart, H * 0.355, k);
+  const ghostSc = sc * lerp(1.0, 0.68, k);
+  ctx.save();
+  ctx.globalAlpha *= lerp(0.45, 0.24, k);
+  ctx.translate(cx, ghostCy);
+  ctx.strokeStyle = 'rgba(218, 224, 236, 0.72)';
+  ctx.lineWidth = 1.15 * U;
+  ctx.setLineDash([7 * U, 7 * U]);
+  for (const f of mesh.facets) {
+    if (f.isSliver) continue;
+    const pts = f.local.map(lv => [(f.center[0] + lv[0]) * ghostSc, (f.center[1] + lv[1]) * ghostSc]);
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]); ctx.lineTo(pts[1][0], pts[1][1]); ctx.lineTo(pts[2][0], pts[2][1]);
+    ctx.closePath(); ctx.stroke();
+  }
+  ctx.restore();
 
-    // Slight hollow offset between echo doorways
-    const ox = Math.sin(time * 0.5 + i * 0.55) * 18 * sc * U;
+  // 2. All 25 Monochrome Low-Poly Heart Shards Falling Permanently to Rest Across the Silent Horizon Shelf!
+  for (const f of mesh.facets) {
+    const idx = f.idx;
+    // Initial burst offset at peak (fallProg = 0)
+    const burstR = (0.35 + (f.speed - 0.72) * 0.52) * sc;
+    const startX = cx + f.center[0] * sc + f.dir[0] * burstR;
+    const startY = cyStart + f.center[1] * sc + f.dir[1] * burstR * 0.85;
+
+    // Permanent resting position scattered naturally across the horizontal floor line (left to right!)
+    const spreadX = (hash(idx, 911) - 0.5) * W * 0.64;
+    const restX = cx + spreadX;
+    // Shards rest flush atop the horizon line with slight layered pile height near center!
+    const centerPile = Math.exp(-Math.pow(spreadX / (240 * U), 2)) * 28 * U;
+    const restY = horizonY - (10 + hash(idx, 929) * 18 + centerPile) * U;
+
+    // Individual slight gravity stagger so lighter shards flutter down gently after heavier ones!
+    const shardK = ease.outCubic(clamp((fallProg - hash(idx, 941) * 0.22) / 0.78));
+    const px = lerp(startX, restX, shardK);
+    const py = lerp(startY, restY, shardK) - Math.sin(shardK * Math.PI) * 18 * U;
+    const restAngle = (hash(idx, 953) - 0.5) * 2.4;
+    const curAngle = lerp(f.spinZ * 0.6, restAngle, shardK);
+    const triScale = sc * lerp(0.92, 0.58, shardK);
+
     ctx.save();
-    ctx.translate(cx + ox, cy);
-    // Faint vertical doorway mist glow on the deepest frame
-    if (i === 7 || i === 8) {
-      const dg = ctx.createRadialGradient(0, 0, 4, 0, 0, dh * 0.8);
-      dg.addColorStop(0, `rgba(242, 244, 248, ${0.28 * alpha})`);
-      dg.addColorStop(1, 'rgba(14, 16, 22, 0)');
-      ctx.fillStyle = dg;
-      ctx.fillRect(-dw * 0.5, -dh * 0.5, dw, dh);
+    ctx.translate(px, py);
+    ctx.rotate(curAngle);
+    ctx.beginPath();
+    for (let i = 0; i < 3; i++) {
+      const vx = f.local[i][0] * triScale;
+      const vy = f.local[i][1] * triScale;
+      i ? ctx.lineTo(vx, vy) : ctx.moveTo(vx, vy);
     }
-    ctx.strokeStyle = `rgba(232, 236, 244, ${a})`;
-    ctx.lineWidth = (2.4 * sc + 0.6) * U;
-    ctx.strokeRect(-dw * 0.5, -dh * 0.5, dw, dh);
+    ctx.closePath();
 
-    // Subtle open door slab hinged inside the nearest doorway
-    if (i === 0) {
-      ctx.fillStyle = 'rgba(242, 244, 248, 0.06)';
+    // Sculpted monochrome ash/silver/bone facets (single iconic lower-left splinter keeps subtle crimson memory glint at peak!)
+    if (f.isSliver && peakGlint > 0.15) {
+      ctx.fillStyle = `rgba(206, 26, 44, ${0.88 * peakGlint + 0.12})`;
+    } else {
+      const gv = Math.round(lerp(56, 224, f.tone));
+      ctx.fillStyle = `rgb(${gv}, ${gv + 2}, ${gv + 6})`;
+    }
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(14, 16, 22, 0.72)';
+    ctx.lineWidth = 1.2 * U;
+    ctx.stroke();
+
+    // Soft faint mirror reflection directly underneath the silent horizon glass line!
+    if (shardK > 0.55) {
+      const rAlpha = (shardK - 0.55) / 0.45 * 0.16;
+      ctx.restore();
+      ctx.save();
+      ctx.globalAlpha *= rAlpha;
+      ctx.translate(px, horizonY + (horizonY - py) * 0.65);
+      ctx.scale(1, -0.55);
+      ctx.rotate(curAngle);
       ctx.beginPath();
-      ctx.moveTo(-dw * 0.5, -dh * 0.5);
-      ctx.lineTo(-dw * 0.18, -dh * 0.42);
-      ctx.lineTo(-dw * 0.18,  dh * 0.42);
-      ctx.lineTo(-dw * 0.5,   dh * 0.5);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
+      for (let i = 0; i < 3; i++) {
+        const vx = f.local[i][0] * triScale;
+        const vy = f.local[i][1] * triScale;
+        i ? ctx.lineTo(vx, vy) : ctx.moveTo(vx, vy);
+      }
+      ctx.closePath();
+      ctx.fillStyle = '#D8DCE6';
+      ctx.fill();
     }
     ctx.restore();
   }
   ctx.restore();
 }
+
 

@@ -11,7 +11,7 @@ import {
   } from '../shared/kinetic3d.js';
   import { drawMaretuStageBg } from '../shared/maretu-heart.js';
   import {
-    drawAcousticPendulum, drawMusicBoxCorridor3D, drawPlayhouseRoom3D,
+    cleanScene, drawAcousticPendulum, drawMusicBoxCorridor3D, drawPlayhouseRoom3D,
     drawDoubleHelixOffering, drawMemoryFilmstrip3D, drawFullScreenCarveScars,
     drawMultiplyingDoorways,
   } from '../shared/maretu-scenes.js';
@@ -66,50 +66,40 @@ export function createRenderer(ctx, W, H, HEART_MESH) {
         crosshairAlpha: 0.48,
       });
   
-      // ── 2. ACT 1A (0.00–2.60s): Cold Metronome Pendulum & Silver Acoustic Horizon ──
-      const a1 = win(t, -0.5, T.introMelody + 0.65, 0.01, 0.70);
+      // ── 2–8. ZERO-OVERLAP NON-COLLIDING MONOCHROME SCENES (Previous scene exits to 0 cleanly BEFORE next begins!) ──
+      const a1 = cleanScene(t, -1.0, T.introMelody - 0.04, 0.01, 0.28);
       if (a1 > 0.01) {
         drawPulseHorizon(ctx, W, H, U, {
           y: H * 0.52, time: t, energy: clamp(au.rms * 1.15 + 0.06),
           monochrome: true, alpha: a1 * 0.82,
         });
-        drawAcousticPendulum(ctx, W, H, U, {
-          time: t, energy: clamp(au.rms), alpha: a1,
-        });
+        drawAcousticPendulum(ctx, W, H, U, { time: t, energy: clamp(au.rms), alpha: a1 });
       }
   
-      // ── 3. ACT 1B (2.60–13.04s): Rotating 3D Mechanical Music-Box Pin Drum & Perspective Arches ──
-      const a2 = win(t, T.introMelody - 0.35, T.introLayer2 + 0.75, 0.75, 0.85);
+      const a2 = cleanScene(t, T.introMelody + 0.02, T.introLayer2 - 0.04, 0.34, 0.32);
       if (a2 > 0.01) {
         drawMusicBoxCorridor3D(ctx, W, H, U, {
-          time: t, travel: Math.max(0, t - T.introMelody) * 1.35,
-          beatPulse: bp, alpha: a2,
+          time: t, travel: Math.max(0, t - T.introMelody) * 1.35, beatPulse: bp, alpha: a2,
         });
       }
   
-      // ── 4. ACT 1C (13.04–23.48s): 3D Architectural Playhouse Room (Table, Empty Chairs, Swinging Lamp!) ──
-      const a3 = win(t, T.introLayer2 - 0.45, T.v1aDrop + 0.55, 0.90, 0.75);
+      const a3 = cleanScene(t, T.introLayer2 + 0.02, T.v1aPickup - 0.04, 0.36, 0.32);
       if (a3 > 0.01) {
         drawPlayhouseRoom3D(ctx, W, H, U, {
-          progress: seg(t, T.introLayer2 - 0.3, T.introLayer2 + 4.8),
-          time: t,
-          zoomIn: seg(t, T.v1aDrop - 3.6, T.v1aDrop + 0.3),
-          beatPulse: bp, alpha: a3,
+          progress: seg(t, T.introLayer2, T.introLayer2 + 4.8),
+          time: t, zoomIn: seg(t, T.v1aPickup - 3.2, T.v1aPickup), beatPulse: bp, alpha: a3,
         });
       }
   
-      // ── 5. VERSE 1A LINE 1 (23.07–28.30s · 「絡めた鼓動 捧げたもの」): 3D Braided Double-Helix Ribbons & Crystal Offering! ──
-      const a4 = win(t, T.v1aPickup - 0.15, T.v1aLine2 + 0.55, 0.65, 0.65);
+      const a4 = cleanScene(t, T.v1aPickup + 0.02, T.v1aLine2 - 0.04, 0.28, 0.26);
       if (a4 > 0.01) {
         drawDoubleHelixOffering(ctx, W, H, U, {
           time: t, energy: clamp(au.rms * 1.1),
-          progress: seg(t, T.v1aPickup, T.v1aLine2 - 0.5),
-          alpha: a4,
+          progress: seg(t, T.v1aPickup, T.v1aLine2 - 0.4), alpha: a4,
         });
       }
   
-      // ── 6. VERSE 1A LINE 2 (28.30–33.39s · 「忘れないよ あの記憶も」): Curved 3D Flying Monochrome Filmstrip Gallery! ──
-      const a5 = win(t, T.v1aLine2 - 0.40, T.v1aLine3 + 0.45, 0.60, 0.55);
+      const a5 = cleanScene(t, T.v1aLine2 + 0.02, T.v1aLine3 - 0.04, 0.28, 0.26);
       if (a5 > 0.01) {
         const mCam = createCam3D({ W, H, pos: [0, 0.2, 5.2], target: [0, 0, 0], fov: 1.15, cx: W * 0.62, cy: H * 0.48 });
         drawParticleField3D(ctx, W, H, U, mCam, {
@@ -121,24 +111,19 @@ export function createRenderer(ctx, W, H, HEART_MESH) {
         });
       }
   
-      // ── 7. VERSE 1A LINE 3 (33.39–38.35s · 「身体中に 刻みつけよう」): Full-Viewport Chisel Gouges & 「正」 Tally Marks! ──
-      const a6 = win(t, T.v1aLine3 - 0.25, T.v1aMotto1 + 0.45, 0.45, 0.55);
+      const a6 = cleanScene(t, T.v1aLine3 + 0.02, T.v1aMotto1 - 0.04, 0.22, 0.24);
       if (a6 > 0.01) {
         ctx.save();
         ctx.translate(shX, shY);
-        drawFullScreenCarveScars(ctx, W, H, U, {
-          t, hits: CARVE_HITS, alpha: a6,
-        });
+        drawFullScreenCarveScars(ctx, W, H, U, { t, hits: CARVE_HITS, alpha: a6 });
         ctx.restore();
       }
   
-      // ── 8. VERSE 1A LINE 4 (38.35–43.35s · 「もっと もっと もっと」): 1 → 2×2 → 3×3 Multiplying Doorways → Corridor Handoff! ──
-      const a7 = win(t, T.v1aMotto1 - 0.25, DUR - 0.02, 0.45, 0.65);
+      const a7 = cleanScene(t, T.v1aMotto1 + 0.02, DUR - 0.04, 0.22, 0.45);
       if (a7 > 0.01) {
         const level = t >= T.v1aMotto3 ? 2 : (t >= T.v1aMotto2 ? 1 : 0);
         drawMultiplyingDoorways(ctx, W, H, U, {
-          travel: Math.max(0, t - T.v1aMotto1) * 1.15,
-          level, beatPulse: bp, alpha: a7,
+          travel: Math.max(0, t - T.v1aMotto1) * 1.15, level, beatPulse: bp, alpha: a7,
         });
       }
   

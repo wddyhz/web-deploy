@@ -14,7 +14,7 @@ import {
     drawMaretuRings,
   } from '../shared/maretu-heart.js';
   import {
-    heavyLubDub, drawLabyrinthPortcullis, drawApertureTalons,
+    cleanScene, heavyLubDub, drawLabyrinthPortcullis, drawApertureTalons,
     drawEclipseMerger, drawSeveredClockface, drawDriedPlayhouseDesert,
   } from '../shared/maretu-scenes.js';
 
@@ -32,8 +32,8 @@ export function createRenderer(ctx, W, H, HEART_MESH) {
       const hitTimes = [T.v1bLine1 + 0.15, T.v1bLine1 + 1.45, T.v1bLine1 + 2.75, T.fusionHit, T.v1bMotto1, T.v1bMotto2, T.v1bMotto3, T.pre1Line1 + 2.4];
       const [shX, shY, shR] = shake(t, hitTimes, 8.5 * U, 0.18, 184);
   
-      // Smooth final 1.6s emergence of the iconic Low-Poly Heart out of the dried playhouse ashes → EXACT Ch.03 t=0.00!
-      const heartBirth = ease.inOutCubic(seg(t, DUR - 2.15, DUR - 0.15));
+      // Smooth non-overlapping emergence: Dried playhouse teacup finishes exiting by DUR - 1.95s BEFORE heart crystallizes!
+      const heartBirth = ease.inOutCubic(seg(t, DUR - 1.85, DUR - 0.15));
       const ch03Bridge = ease.inOutCubic(seg(t, DUR - 1.25, DUR));
   
       const gridAlpha = tween(t, [
@@ -61,52 +61,38 @@ export function createRenderer(ctx, W, H, HEART_MESH) {
         crosshairAlpha: 0.48 * (1 - ch03Bridge),
       });
   
-      // ── 2. LINE 1 (0.00–5.75s · 「逃がさないよ あなたのこと」): 3D Labyrinth Iron Portcullis Gates + Sweeping Searchlight! ──
-      const a1 = win(t, 0.0, T.v1bLine2 + 0.50, 0.45, 0.65);
+      // ── 2–7. ZERO-OVERLAP NON-COLLIDING MONOCHROME SCENES (Every scene clears cleanly BEFORE the next starts!) ──
+      const a1 = cleanScene(t, 0.04, T.v1bLine2 - 0.04, 0.36, 0.26);
       if (a1 > 0.01) {
         drawLabyrinthPortcullis(ctx, W, H, U, {
-          time: t,
-          gateProgress: seg(t, T.v1bLine1, T.v1bLine2 - 0.5),
-          beatPulse: bp, alpha: a1,
+          time: t, gateProgress: seg(t, T.v1bLine1, T.v1bLine2 - 0.5), beatPulse: bp, alpha: a1,
         });
       }
   
-      // ── 3. LINE 2 (5.75–10.91s · 「とられたくないよ 私のもの」): 8-Blade Origami Aperture Talons + Taut Capture Web! ──
-      const a2 = win(t, T.v1bLine2 - 0.40, T.v1bLine3 + 0.50, 0.65, 0.65);
+      const a2 = cleanScene(t, T.v1bLine2 + 0.02, T.v1bLine3 - 0.04, 0.28, 0.26);
       if (a2 > 0.01) {
         drawApertureTalons(ctx, W, H, U, {
-          closeProg: seg(t, T.v1bLine2, T.v1bLine3 - 0.8),
-          rot: (t - T.v1bLine2) * 0.32,
-          beatPulse: bp, alpha: a2,
+          closeProg: seg(t, T.v1bLine2, T.v1bLine3 - 0.7), rot: (t - T.v1bLine2) * 0.32, beatPulse: bp, alpha: a2,
         });
       }
   
-      // ── 4. LINE 3 (10.91–15.89s · 「ひとつになろう 身も心も」): Total Monochrome Solar Eclipse Merger! ──
-      const a3 = win(t, T.v1bLine3 - 0.40, T.v1bMotto1 + 0.55, 0.65, 0.65);
+      const a3 = cleanScene(t, T.v1bLine3 + 0.02, T.v1bMotto1 - 0.04, 0.28, 0.26);
       if (a3 > 0.01) {
         const merge = ease.inOutCubic(seg(t, T.v1bLine3 + 0.15, T.fusionHit));
         const corona = ease.outExpo(seg(t, T.fusionHit - 0.08, T.fusionHit + 0.65));
         drawEclipseMerger(ctx, W, H, U, {
-          sep: 1 - merge,
-          rot: (t - T.v1bLine3) * 0.9,
-          corona, beatPulse: bp, alpha: a3,
+          sep: 1 - merge, rot: (t - T.v1bLine3) * 0.9, corona, beatPulse: bp, alpha: a3,
         });
       }
   
-      // ── 5. LINE 4 (15.89–21.44s · 「もっと もっと もっと」): Accelerating Monochrome Revolver Cylinder & Wave Rings! ──
-      const a4 = win(t, T.v1bMotto1 - 0.35, T.pre1Line1 + 0.55, 0.55, 0.65);
+      const a4 = cleanScene(t, T.v1bMotto1 + 0.02, T.pre1Line1 - 0.04, 0.24, 0.26);
       if (a4 > 0.01) {
         const mStage = t >= T.v1bMotto3 ? 1.0 : (t >= T.v1bMotto2 ? 0.65 : 0.35);
         drawMaretuRings(ctx, W * 0.5 + shX, H * 0.46 + shY, U, {
           time: t, beatPulse: bp,
-          radius: lerp(260, 410, mStage),
-          chambers: t >= T.v1bMotto2 ? 8 : 6,
-          spin: lerp(0.45, 1.35, mStage),
-          ringCount: 4,
-          alpha: a4,
-          crimsonPin: t >= T.v1bMotto3,
+          radius: lerp(260, 410, mStage), chambers: t >= T.v1bMotto2 ? 8 : 6,
+          spin: lerp(0.45, 1.35, mStage), ringCount: 4, alpha: a4, crimsonPin: t >= T.v1bMotto3,
         });
-        // Expanding monochrome wave circles on each 「もっと」 hit!
         for (const mh of [T.v1bMotto1, T.v1bMotto2, T.v1bMotto3]) {
           const u = (t - mh) / 1.1;
           if (u > 0 && u < 1) {
@@ -119,24 +105,19 @@ export function createRenderer(ctx, W, H, HEART_MESH) {
         }
       }
   
-      // ── 6. PRE-CHORUS 1 LINE 1 (21.44–25.96s · 「終わってしまう前に 終わらせよう」): Monumental Clockface Severed in Half! ──
-      const a5 = win(t, T.pre1Line1 - 0.40, T.pre1Line2 + 0.55, 0.60, 0.65);
+      const a5 = cleanScene(t, T.pre1Line1 + 0.02, T.pre1Line2 - 0.04, 0.26, 0.26);
       if (a5 > 0.01) {
         drawSeveredClockface(ctx, W, H, U, {
-          cx: W * 0.60 + shX, cy: H * 0.48 + shY,
-          time: t,
-          splitProg: seg(t, T.pre1Line1 + 2.15, T.pre1Line2 - 0.2),
-          beatPulse: bp, alpha: a5,
+          cx: W * 0.60 + shX, cy: H * 0.48 + shY, time: t,
+          splitProg: seg(t, T.pre1Line1 + 2.15, T.pre1Line2 - 0.2), beatPulse: bp, alpha: a5,
         });
       }
   
-      // ── 7. PRE-CHORUS 1 LINE 2 (25.96–32.60s · 「乾ききった おままごと」): Parched Cracked Desert + Crumbling Teacup! ──
-      const a6 = win(t, T.pre1Line2 - 0.35, DUR - 0.15, 0.60, 1.35);
+      const a6 = cleanScene(t, T.pre1Line2 + 0.02, DUR - 1.92, 0.26, 0.42);
       if (a6 > 0.01) {
         drawDriedPlayhouseDesert(ctx, W, H, U, {
-          crackProg: seg(t, T.pre1Line2, T.pre1Line2 + 2.4),
-          crumbleProg: seg(t, T.pre1Line2 + 1.4, DUR - 1.5),
-          alpha: a6,
+          crackProg: seg(t, T.pre1Line2, T.pre1Line2 + 2.2),
+          crumbleProg: seg(t, T.pre1Line2 + 1.2, DUR - 2.1), alpha: a6,
         });
         const dCam = createCam3D({ W, H, pos: [0, 0, 5.2], target: [0, 0, 0], fov: 1.15, cx: W * 0.5, cy: H * 0.46 });
         drawParticleField3D(ctx, W, H, U, dCam, {
