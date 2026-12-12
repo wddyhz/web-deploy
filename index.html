@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>あいしていたのに — Original Code-Animated MV (60fps)</title>
+<meta name="description" content="MARETU feat. 初音ミク《あいしていたのに》纯代码实时渲染 60fps 原创动画 MV" />
+<meta property="og:title" content="あいしていたのに — Original Code-Animated MV" />
+<meta property="og:description" content="60fps real-time procedural Canvas 2D/3D low-poly heart MV — MARETU feat. 初音ミク" />
+<meta property="og:image" content="./poster.png" />
+<meta name="theme-color" content="#0e1016" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%230e1016'/><polygon points='32,20 44,10 56,22 52,36 32,56 12,36 8,22 20,10' fill='%23d8dce6' stroke='%23d9162b' stroke-width='2'/></svg>" />
+<style>
+  @font-face {
+    font-family: 'NotoSerifLocal';
+    src: url('./fonts/NotoSerif-MV.ttf') format('truetype');
+    font-weight: 200 900;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'FanWunMingL';
+    src: url('./fonts/NotoSerif-MV.ttf') format('truetype');
+    font-weight: 300;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'FanWunMingB';
+    src: url('./fonts/NotoSerif-MV.ttf') format('truetype');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'ConsolaLocal';
+    src: url('./fonts/Consola-MV.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  :root {
+    --bg: #0a0b10;
+    --surface: rgba(14, 16, 22, 0.84);
+    --line: rgba(236, 240, 246, 0.18);
+    --line-strong: rgba(236, 240, 246, 0.42);
+    --bone: #f2f4f8;
+    --silver: #b4bccb;
+    --dim: #7c8596;
+    --crimson: #d9162b;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--bone);
+    font-family: 'NotoSerifLocal', 'Yu Mincho', 'Hiragino Mincho ProN', serif;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .theater {
+    position: relative;
+    width: 100vw; height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--bg);
+  }
+
+  .stage-wrap {
+    position: relative;
+    width: min(100vw, calc(100vh * 16 / 9));
+    height: min(100vh, calc(100vw * 9 / 16));
+    background: #0e1016;
+    box-shadow: 0 0 80px rgba(0, 0, 0, 0.85);
+    overflow: hidden;
+  }
+
+  canvas#c {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* ── Opening Curtain ── */
+  .curtain {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: flex-end;
+    padding-bottom: clamp(32px, 8vh, 88px);
+    background: radial-gradient(circle at 50% 44%, rgba(14, 16, 22, 0.16) 0%, rgba(10, 11, 16, 0.82) 72%);
+    transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.65s;
+    z-index: 20;
+  }
+  .curtain.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .curtain-title {
+    font-size: clamp(28px, 4.2vw, 56px);
+    font-weight: 700;
+    letter-spacing: 0.28em;
+    text-indent: 0.28em;
+    color: var(--bone);
+    margin-bottom: 10px;
+  }
+  .curtain-sub {
+    font-family: 'ConsolaLocal', monospace;
+    font-size: clamp(11px, 1.15vw, 14px);
+    letter-spacing: 0.14em;
+    color: var(--silver);
+    margin-bottom: 28px;
+    text-align: center;
+    padding: 0 16px;
+  }
+  .curtain-actions {
+    display: flex; gap: 14px; flex-wrap: wrap; justify-content: center;
+  }
+  .btn {
+    appearance: none;
+    background: rgba(242, 244, 248, 0.08);
+    color: var(--bone);
+    border: 1px solid var(--line-strong);
+    padding: 12px 30px;
+    font-family: 'NotoSerifLocal', serif;
+    font-size: 15px;
+    letter-spacing: 0.14em;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s, transform 0.15s;
+    backdrop-filter: blur(8px);
+  }
+  .btn:hover {
+    background: rgba(242, 244, 248, 0.16);
+    border-color: var(--bone);
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary {
+    background: var(--bone);
+    color: #0e1016;
+    font-weight: 700;
+    border-color: var(--bone);
+  }
+  .btn-primary:hover {
+    background: #ffffff;
+    border-color: #ffffff;
+  }
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: wait;
+  }
+  .curtain-hint {
+    margin-top: 18px;
+    font-family: 'ConsolaLocal', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--dim);
+  }
+
+  /* ── Auto-Hiding Cinema HUD ── */
+  .hud {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    padding: 28px clamp(16px, 2.5vw, 32px) 16px;
+    background: linear-gradient(to top, rgba(8, 9, 14, 0.92) 0%, rgba(8, 9, 14, 0.56) 62%, rgba(8, 9, 14, 0) 100%);
+    transition: opacity 0.35s ease;
+    z-index: 15;
+  }
+  .hud.idle { opacity: 0; pointer-events: none; }
+
+  .scrubber-wrap {
+    position: relative;
+    height: 22px;
+    display: flex; align-items: center;
+    cursor: pointer;
+    margin-bottom: 8px;
+  }
+  .scrubber-track {
+    position: relative;
+    width: 100%; height: 3px;
+    background: rgba(242, 244, 248, 0.22);
+    transition: height 0.15s;
+  }
+  .scrubber-wrap:hover .scrubber-track { height: 5px; }
+  .scrubber-fill {
+    position: absolute; left: 0; top: 0; bottom: 0;
+    width: 0%;
+    background: var(--bone);
+  }
+  .scrubber-fill::after {
+    content: '';
+    position: absolute; right: -4px; top: 50%;
+    width: 9px; height: 9px;
+    transform: translateY(-50%);
+    background: var(--crimson);
+    border: 1.5px solid var(--bone);
+  }
+  .chapter-tick {
+    position: absolute; top: -3px; bottom: -3px;
+    width: 1.5px;
+    background: rgba(14, 16, 22, 0.9);
+    pointer-events: none;
+  }
+  .scrub-tip {
+    position: absolute; bottom: 24px;
+    transform: translateX(-50%);
+    padding: 4px 10px;
+    background: rgba(14, 16, 22, 0.94);
+    border: 1px solid var(--line);
+    font-family: 'ConsolaLocal', 'NotoSerifLocal', monospace;
+    font-size: 11px;
+    white-space: nowrap;
+    color: var(--bone);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.15s;
+  }
+  .scrubber-wrap:hover .scrub-tip { opacity: 1; }
+
+  .hud-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px;
+    font-family: 'ConsolaLocal', 'NotoSerifLocal', monospace;
+    font-size: 12.5px;
+    color: var(--silver);
+  }
+  .hud-left, .hud-right {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .icon-btn {
+    appearance: none;
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--bone);
+    padding: 5px 11px;
+    font-family: 'ConsolaLocal', 'NotoSerifLocal', monospace;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .icon-btn:hover { background: rgba(242, 244, 248, 0.12); border-color: var(--line-strong); }
+  .chapter-badge {
+    color: var(--bone);
+    font-family: 'NotoSerifLocal', serif;
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    opacity: 0.88;
+  }
+  .time-readout {
+    min-width: 104px;
+    letter-spacing: 0.06em;
+  }
+
+  @media (max-width: 680px) {
+    .chapter-badge { display: none; }
+    .curtain-hint { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="theater" id="theater">
+  <div class="stage-wrap" id="stageWrap">
+    <canvas id="c"></canvas>
+
+    <!-- Opening Curtain -->
+    <div class="curtain" id="curtain">
+      <div class="curtain-title">あいしていたのに</div>
+      <div class="curtain-sub">MARETU feat. 初音ミク  ·  REAL-TIME 60FPS CODE MV</div>
+      <div class="curtain-actions">
+        <button class="btn btn-primary" id="btnStart" disabled>加载引擎中…</button>
+        <button class="btn" id="btnLocalAudio" title="选择本地 .mp3 / .flac / .wav 文件播放">导入本地音频</button>
+      </div>
+      <div class="curtain-hint" id="curtainHint">SPACE 播放/暂停 · ←/→ 跳转 5 秒 · F 全屏 · 100% 浏览器实时代码渲染</div>
+      <input type="file" id="fileInput" accept="audio/*" hidden />
+    </div>
+
+    <!-- Auto-Hiding Cinema Controls -->
+    <div class="hud idle" id="hud">
+      <div class="scrubber-wrap" id="scrubber">
+        <div class="scrubber-track" id="scrubTrack">
+          <div class="scrubber-fill" id="scrubFill"></div>
+        </div>
+        <div class="scrub-tip" id="scrubTip">00:00</div>
+      </div>
+      <div class="hud-row">
+        <div class="hud-left">
+          <button class="icon-btn" id="btnPlayPause">▶</button>
+          <span class="time-readout" id="timeReadout">00:00 / 03:39</span>
+          <span class="chapter-badge" id="chapterBadge">Ch.01 前奏 · 主歌 1A</span>
+        </div>
+        <div class="hud-right">
+          <button class="icon-btn" id="btnMute">声音: 开</button>
+          <button class="icon-btn" id="btnQuality">1080p</button>
+          <button class="icon-btn" id="btnFullscreen">全屏</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<audio id="audio" preload="auto" crossorigin="anonymous"></audio>
+
+<script type="module">
+  import { clamp, loadFonts } from './src/motion.js';
+  import { loadAudioEnv } from './src/shared/audio-env.js';
+  import { buildLowPolyHeartMesh } from './src/shared/maretu-heart.js';
+  import * as ch01 from './src/chapters/ch01.js';
+  import * as ch02 from './src/chapters/ch02.js';
+  import * as ch03 from './src/chapters/ch03.js';
+  import * as ch04 from './src/chapters/ch04.js';
+  import * as ch05 from './src/chapters/ch05.js';
+  import * as ch06 from './src/chapters/ch06.js';
+
+  const TOTAL_DUR = 219.10;
+  const CHAPTER_MODULES = [ch01, ch02, ch03, ch04, ch05, ch06];
+
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const audio = document.getElementById('audio');
+  const curtain = document.getElementById('curtain');
+  const btnStart = document.getElementById('btnStart');
+  const btnLocalAudio = document.getElementById('btnLocalAudio');
+  const fileInput = document.getElementById('fileInput');
+  const curtainHint = document.getElementById('curtainHint');
+  const hud = document.getElementById('hud');
+  const scrubber = document.getElementById('scrubber');
+  const scrubTrack = document.getElementById('scrubTrack');
+  const scrubFill = document.getElementById('scrubFill');
+  const scrubTip = document.getElementById('scrubTip');
+  const btnPlayPause = document.getElementById('btnPlayPause');
+  const timeReadout = document.getElementById('timeReadout');
+  const chapterBadge = document.getElementById('chapterBadge');
+  const btnMute = document.getElementById('btnMute');
+  const btnQuality = document.getElementById('btnQuality');
+  const btnFullscreen = document.getElementById('btnFullscreen');
+  const theater = document.getElementById('theater');
+
+  const HEART_MESH = buildLowPolyHeartMesh();
+  let isHD = window.innerWidth >= 900;
+  let renderers = [];
+  let started = false;
+  let audioAvailable = false;
+  let virtualTime = 0;
+  let lastRafTs = 0;
+  let isPlaying = false;
+  let idleTimer = null;
+  let isScrubbing = false;
+
+  function setupResolution(hd) {
+    isHD = hd;
+    const W = hd ? 1920 : 1280;
+    const H = hd ? 1080 : 720;
+    canvas.width = W;
+    canvas.height = H;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    renderers = CHAPTER_MODULES.map(mod => ({
+      meta: mod.META,
+      render: mod.createRenderer(ctx, W, H, HEART_MESH),
+    }));
+    btnQuality.textContent = hd ? '1080p' : '720p';
+  }
+
+  function findChapter(globalT) {
+    const t = clamp(globalT, 0, TOTAL_DUR);
+    for (let i = renderers.length - 1; i >= 0; i--) {
+      if (t >= renderers[i].meta.globalStart - 1e-6) {
+        const meta = renderers[i].meta;
+        const localT = clamp(t - meta.globalStart, 0, meta.dur);
+        return { entry: renderers[i], localT };
+      }
+    }
+    return { entry: renderers[0], localT: 0 };
+  }
+
+  function fmtTime(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  }
+
+  function renderAt(globalT) {
+    const t = clamp(globalT, 0, TOTAL_DUR);
+    const { entry, localT } = findChapter(t);
+    entry.render(localT, { frameTime: localT });
+    scrubFill.style.width = `${(t / TOTAL_DUR) * 100}%`;
+    timeReadout.textContent = `${fmtTime(t)} / ${fmtTime(TOTAL_DUR)}`;
+    chapterBadge.textContent = entry.meta.label;
+  }
+
+  function showHudBriefly() {
+    if (!started) return;
+    hud.classList.remove('idle');
+    clearTimeout(idleTimer);
+    if (isPlaying && !isScrubbing) {
+      idleTimer = setTimeout(() => hud.classList.add('idle'), 2400);
+    }
+  }
+
+  function seekTo(sec) {
+    const target = clamp(sec, 0, TOTAL_DUR);
+    virtualTime = target;
+    if (audioAvailable && Number.isFinite(audio.duration) && audio.duration > 0) {
+      audio.currentTime = Math.min(target, Math.max(0, audio.duration - 0.02));
+    }
+    renderAt(target);
+  }
+
+  async function togglePlay() {
+    if (!started) {
+      started = true;
+      curtain.classList.add('hidden');
+      showHudBriefly();
+    }
+    if (isPlaying) {
+      isPlaying = false;
+      if (audioAvailable) audio.pause();
+      btnPlayPause.textContent = '▶';
+      hud.classList.remove('idle');
+      clearTimeout(idleTimer);
+    } else {
+      if (virtualTime >= TOTAL_DUR - 0.1) seekTo(0);
+      isPlaying = true;
+      lastRafTs = performance.now();
+      if (audioAvailable) {
+        try { await audio.play(); } catch (e) { console.warn('Audio play fallback:', e); }
+      }
+      btnPlayPause.textContent = '❚❚';
+      showHudBriefly();
+    }
+  }
+
+  // Build chapter divider ticks on scrubber
+  for (const mod of CHAPTER_MODULES.slice(1)) {
+    const tick = document.createElement('div');
+    tick.className = 'chapter-tick';
+    tick.style.left = `${(mod.META.globalStart / TOTAL_DUR) * 100}%`;
+    scrubTrack.appendChild(tick);
+  }
+
+  // Scrubber pointer interaction
+  const scrubFromClientX = (clientX) => {
+    const rect = scrubTrack.getBoundingClientRect();
+    const frac = clamp((clientX - rect.left) / rect.width, 0, 1);
+    return frac * TOTAL_DUR;
+  };
+  scrubber.addEventListener('pointermove', (e) => {
+    const sec = scrubFromClientX(e.clientX);
+    const { entry } = findChapter(sec);
+    const pct = clamp((sec / TOTAL_DUR) * 100, 4, 96);
+    scrubTip.style.left = `${pct}%`;
+    scrubTip.textContent = `${fmtTime(sec)} · ${entry.meta.label}`;
+    if (isScrubbing) seekTo(sec);
+  });
+  scrubber.addEventListener('pointerdown', (e) => {
+    isScrubbing = true;
+    scrubber.setPointerCapture(e.pointerId);
+    seekTo(scrubFromClientX(e.clientX));
+  });
+  scrubber.addEventListener('pointerup', () => {
+    isScrubbing = false;
+    showHudBriefly();
+  });
+
+  // Controls
+  btnStart.addEventListener('click', () => togglePlay());
+  btnPlayPause.addEventListener('click', () => togglePlay());
+  canvas.addEventListener('click', () => { if (started) togglePlay(); });
+
+  btnMute.addEventListener('click', () => {
+    audio.muted = !audio.muted;
+    btnMute.textContent = audio.muted ? '声音: 关' : '声音: 开';
+  });
+
+  btnQuality.addEventListener('click', () => {
+    setupResolution(!isHD);
+    renderAt(virtualTime);
+  });
+
+  btnFullscreen.addEventListener('click', () => {
+    if (!document.fullscreenElement) {
+      theater.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  });
+
+  btnLocalAudio.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    audio.src = URL.createObjectURL(file);
+    audioAvailable = true;
+    curtainHint.textContent = `已载入本地音轨: ${file.name}`;
+    togglePlay();
+  });
+
+  theater.addEventListener('pointermove', showHudBriefly);
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+    else if (e.code === 'ArrowRight') { seekTo(virtualTime + 5); showHudBriefly(); }
+    else if (e.code === 'ArrowLeft') { seekTo(virtualTime - 5); showHudBriefly(); }
+    else if (e.code === 'KeyF') { btnFullscreen.click(); }
+    else if (e.code === 'KeyM') { btnMute.click(); }
+  });
+
+  audio.addEventListener('ended', () => {
+    isPlaying = false;
+    virtualTime = TOTAL_DUR;
+    btnPlayPause.textContent = '▶';
+    hud.classList.remove('idle');
+    renderAt(TOTAL_DUR);
+  });
+
+  // Main 60fps requestAnimationFrame loop
+  function tick(now) {
+    if (!started) {
+      // Gentle living monochrome preview curtain before Play is clicked
+      const breatheT = (now * 0.00055) % 2.5;
+      renderers[0]?.render(breatheT, { frameTime: breatheT });
+    } else if (isPlaying) {
+      if (audioAvailable && !audio.paused && Number.isFinite(audio.currentTime)) {
+        virtualTime = audio.currentTime;
+      } else {
+        const dt = Math.min(0.1, (now - lastRafTs) / 1000);
+        virtualTime = clamp(virtualTime + dt, 0, TOTAL_DUR);
+        if (virtualTime >= TOTAL_DUR) {
+          isPlaying = false;
+          btnPlayPause.textContent = '▶';
+          hud.classList.remove('idle');
+        }
+      }
+      lastRafTs = now;
+      renderAt(virtualTime);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  // Expose deterministic test hook for automated browser verification
+  window.__MV_SEEK = (sec) => {
+    started = true;
+    isPlaying = false;
+    curtain.classList.add('hidden');
+    hud.classList.add('idle');
+    seekTo(sec);
+    return { t: virtualTime, chapter: findChapter(virtualTime).entry.meta.id };
+  };
+
+  async function init() {
+    await Promise.all([
+      loadFonts([
+        '300 50px "NotoSerifLocal"',
+        '700 66px "NotoSerifLocal"',
+        '400 16px "ConsolaLocal"',
+      ]),
+      loadAudioEnv('./src/shared/audio-env.json'),
+    ]);
+
+    setupResolution(isHD);
+
+    // Probe bundled web audio (gracefully falls back to silent visual / local audio import if removed)
+    try {
+      const res = await fetch('./audio/track.mp3', { method: 'HEAD' });
+      if (res.ok) {
+        audio.src = './audio/track.mp3';
+        audioAvailable = true;
+      }
+    } catch { /* offline / no bundled track */ }
+
+    btnStart.disabled = false;
+    btnStart.textContent = audioAvailable ? '▶ 播放完整版 (03:39)' : '▶ 纯画面播放 (可导入本地音频)';
+    window.__MV_READY = true;
+    requestAnimationFrame(tick);
+  }
+
+  init().catch((err) => {
+    console.error(err);
+    btnStart.textContent = '引擎初始化失败，请查看控制台';
+  });
+</script>
+</body>
+</html>
