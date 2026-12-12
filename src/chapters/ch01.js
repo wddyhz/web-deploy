@@ -1,192 +1,148 @@
-// Auto-extracted deterministic renderer module for ch01_intro_v1a (0s..43.35s)
+// Auto-extracted v2 deterministic renderer for ch01_intro_v1a
 import {
-    clamp, lerp, seg, win, ease, snap, glide, spring, tween, shake,
+    clamp, lerp, seg, win, ease, snap, spring, tween, shake,
     stageSize, setupCanvas, loadFonts,
   } from '../motion.js';
-  import { DUR, GLOBAL_OFFSET, T, BEAT, BAR } from './ch01-timeline.js';
+  import { DUR, GLOBAL_OFFSET, T } from './ch01-timeline.js';
   import { loadAudioEnv, sampleAudio } from '../shared/audio-env.js';
   import {
     createCam3D, drawParticleField3D, drawPulseHorizon,
     drawMinchoHorizontal, drawMinchoVerticalPlate,
   } from '../shared/kinetic3d.js';
+  import { drawMaretuStageBg } from '../shared/maretu-heart.js';
   import {
-    buildLowPolyHeartMesh, drawMaretuStageBg, drawLowPolyHeart3D,
-    drawPolyHeartShockwave, drawMaretuRings, drawBraidedHeartbeat,
-  } from '../shared/maretu-heart.js';
+    drawAcousticPendulum, drawMusicBoxCorridor3D, drawPlayhouseRoom3D,
+    drawDoubleHelixOffering, drawMemoryFilmstrip3D, drawFullScreenCarveScars,
+    drawMultiplyingDoorways,
+  } from '../shared/maretu-scenes.js';
 
-export const META = {"key":"ch01","id":"ch01_intro_v1a","label":"Ch.01 前奏 · 主歌 1A","globalStart":0,"dur":43.35};
+export const META = {"key": "ch01", "id": "ch01_intro_v1a", "label": "Ch.01 前奏 · 主歌 1A", "globalStart": 0.0, "dur": 43.35};
 
 export function createRenderer(ctx, W, H, HEART_MESH) {
-  function renderFrame(t, frame = {}) {
+  // 7 Rhythm-Locked Chisel Carve Strikes across 「身体中に 刻みつけよう」 (33.39–38.35s)
+    const CARVE_HITS = [
+      T.v1aLine3 + 0.08,
+      T.v1aLine3 + 0.72,
+      T.v1aLine3 + 1.36,
+      T.v1aLine3 + 2.02,
+      T.v1aLine3 + 2.66,
+      T.v1aLine3 + 3.30,
+      T.v1aLine3 + 3.96,
+    ];
+  
+    function renderFrame(t, frame = {}) {
       const copyT = frame.frameTime ?? t;
       const globalT = GLOBAL_OFFSET + t;
       const au = sampleAudio(globalT);
       const U = Math.min(W, H) / 1080;
   
-      const bp = clamp(au.low * 0.65 + au.beatPulse * 0.42, 0, 1.05);
-      const lubDub = (Math.exp(-au.beatFrac * 7.5) * 0.055 + Math.exp(-Math.max(0, au.beatFrac - 0.24) * 10) * 0.028)
-        * (t < T.introMelody ? 0.5 : 1.0);
+      // Gentle half-time energy pulse (ZERO frantic twitching!)
+      const bp = clamp(au.low * 0.48 + au.rms * 0.28, 0, 0.85);
+      const hitTimes = [T.v1aDrop, ...CARVE_HITS, T.v1aMotto1, T.v1aMotto2, T.v1aMotto3];
+      const [shX, shY, shR] = shake(t, hitTimes, 7.5 * U, 0.18, 184);
   
-      const carveHits = [T.v1aLine3 + 0.15, T.v1aLine3 + 1.05, T.v1aLine3 + 1.95, T.v1aLine3 + 2.85, T.v1aLine3 + 3.75];
-      const hitTimes = [T.v1aDrop, ...carveHits, T.v1aMotto1, T.v1aMotto2, T.v1aMotto3];
-      const [shX, shY, shR] = shake(t, hitTimes, 8.5 * U, 0.20, 184);
-  
-      // ══ CONTINUOUS ONE-TAKE MONOCHROME LOW-POLY HEART TRAJECTORY ══
-      // Ends at EXACT ch02 opening handoff: cx=0.50W, cy=0.46H, scale=235U, yaw=0, roll=0, fill=1, gridAlpha=0.46!
-      const heartCx = W * tween(t, [
-        [0.0,            0.50],
-        [T.v1aLine2 - 0.35, 0.50],
-        [T.v1aLine2 + 0.40, 0.59, ease.inOutCubic], // Shifts cleanly right for 「忘れないよ」 vertical editorial plate!
-        [T.v1aLine3 - 0.45, 0.59],
-        [T.v1aLine3 + 0.30, 0.50, ease.inOutCubic], // Centers tightly for 「身体中に 刻みつけよう」!
-        [DUR,            0.50],
-      ]);
-  
-      const heartCy = H * tween(t, [
-        [0.0,            0.48],
-        [T.introMelody,  0.47, ease.inOutSine],
-        [T.v1aDrop,      0.46, ease.inOutSine],
-        [T.v1aLine2 + 0.35, 0.49, ease.inOutCubic],
-        [T.v1aLine3 + 0.30, 0.46, ease.inOutCubic],
-        [DUR,            0.46],
-      ]);
-  
-      const heartScale = tween(t, [
-        [0.0,            132],
-        [T.introMelody,  168, ease.outCubic],
-        [T.introLayer2,  196, ease.inOutSine],
-        [T.v1aDrop - 0.35, 246, ease.inOutCubic],
-        [T.v1aDrop + 0.22, 218, ease.outExpo],      // Crisp Verse 1A drop recoil
-        [T.v1aLine2,     224, ease.inOutSine],
-        [T.v1aLine3 - 0.35, 218],
-        [T.v1aLine3 + 0.25, 266, snap],             // Close-up for carving into facets!
-        [T.v1aMotto1 - 0.15, 262],
-        [T.v1aMotto1 + 0.18, 248, ease.outExpo],    // 1st 「もっと」
-        [T.v1aMotto2,    266, snap],                // 2nd 「もっと」
-        [T.v1aMotto3,    286, snap],                // 3rd 「もっと」 peak!
-        [DUR,            235, ease.inOutCubic],     // Exact handoff to ch02_v1b_pre1!
-      ]) * U;
-  
-      const heartYaw = tween(t, [
-        [0.0,            -0.28],
-        [T.introMelody,   0.00, ease.outCubic],
-        [T.introLayer2,   0.38, ease.inOutSine],
-        [T.v1aDrop,       0.00, ease.inOutCubic],
-        [T.v1aLine2,     -0.26, ease.inOutSine],
-        [T.v1aLine3,      0.24, ease.inOutSine],
-        [T.v1aMotto1,    -0.08, ease.inOutSine],
-        [T.v1aMotto3,     0.12, ease.inOutSine],
-        [DUR,             0.00, ease.inOutCubic],   // Exact handoff yaw=0!
-      ]);
-  
-      const heartPitch = Math.sin(t * 0.65) * 0.08 * (1 - seg(t, DUR - 1.2, DUR));
-      const heartRoll = shR * 0.45 * (1 - seg(t, DUR - 0.8, DUR));
-  
-      // Facet-by-facet crystallization across pure visual Intro (0 → 1.0 by 23s!)
-      const heartFill = tween(t, [
-        [0.0,             0.00],                    // Begins as stark floating monochrome wireframe!
-        [T.introMelody,   0.00],
-        [T.introLayer2,   0.52, ease.inOutCubic],   // Lower half crystallizes into solid ash-silver facets
-        [T.v1aDrop - 0.4, 1.00, ease.inOutCubic],   // 100% solid sculpted low-poly heart on Verse 1A drop!
-        [DUR,             1.00],
-      ]);
-  
-      // Carved scars etched across the facets during 「身体中に 刻みつけよう」 (fades gracefully at Motto end)
-      const carveScars = seg(t, T.v1aLine3 + 0.10, T.v1aMotto1 - 0.25) * (1 - seg(t, DUR - 1.5, DUR));
-  
+      // ── 1. Pure Monochrome MARETU Architectural Void (98% Black / Charcoal / Silver / Bone!) ──
       const gridAlpha = tween(t, [
-        [0.0,            0.16],
-        [T.introMelody,  0.34, ease.outCubic],
-        [T.introLayer2,  0.50, ease.inOutSine],
-        [T.v1aDrop,      0.44],
-        [T.v1aLine2,     0.28, ease.inOutSine],
-        [T.v1aLine3,     0.42, ease.inOutSine],
-        [DUR,            0.46, ease.inOutCubic],    // Exact handoff gridAlpha=0.46!
+        [0.0,            0.12],
+        [T.introMelody,  0.26, ease.outCubic],
+        [T.introLayer2,  0.42, ease.inOutSine],
+        [T.v1aDrop,      0.24, ease.inOutCubic],
+        [T.v1aLine2,     0.18],
+        [T.v1aLine3,     0.10],
+        [T.v1aMotto1,    0.34, ease.inOutCubic],
+        [DUR,            0.50, ease.inOutCubic], // Exact monochrome corridor handoff into ch02!
       ]);
   
-      // ── 1. Pure Monochrome MARETU Stage (96% Black / Charcoal / Ash-Silver / Bone!) ──
       ctx.save();
       drawMaretuStageBg(ctx, W, H, U, {
         monochrome: true,
-        ashGlow: 0.14 + bp * 0.14 + seg(t, T.introLayer2, T.v1aDrop) * 0.06,
-        cx: heartCx + shX, cy: heartCy + shY,
+        ashGlow: 0.15 + bp * 0.10,
+        cx: W * 0.5 + shX, cy: H * 0.48 + shY,
         gridAlpha,
-        gridTravel: t * (t < T.introLayer2 ? 1.4 : 2.8),
-        gridRoll: heartRoll,
+        gridTravel: t * (t >= T.v1aMotto1 ? 4.8 : (t >= T.introMelody && t < T.introLayer2 ? 3.2 : 1.5)),
+        gridRoll: shR * 0.35 * (1 - seg(t, DUR - 0.8, DUR)),
         gridPitch: 0.03,
-        checkerPulse: bp * 0.7,
-        crosshairAlpha: 0.55 + seg(t, T.introMelody, T.v1aDrop) * 0.25,
+        checkerPulse: bp * 0.45,
+        crosshairAlpha: 0.48,
       });
   
-      // ── 2. MARETU Iconic Monochrome Concentric Surgical / Revolver Rings (Intro + Motto Escalation!) ──
-      const ringAlpha = Math.max(
-        win(t, T.introMelody - 0.2, T.v1aDrop + 0.6, 0.8, 0.9) * 0.85,
-        win(t, T.v1aMotto1 - 0.4, DUR - 0.04, 0.5, 0.9) * 0.78,
-      );
-      if (ringAlpha > 0.01) {
-        drawMaretuRings(ctx, heartCx + shX, heartCy + shY, U, {
-          time: t, beatPulse: bp,
-          radius: lerp(300, 385, seg(t, T.introLayer2, T.v1aDrop)),
-          chambers: 6,
-          spin: t >= T.v1aMotto1 ? 0.55 : (t >= T.introLayer2 ? 0.34 : 0.18),
-          ringCount: 3,
-          alpha: ringAlpha,
-          crimsonPin: t >= T.v1aMotto2, // Single subtle pin mark on 2nd 「もっと」!
-        });
-      }
-  
-      // ── 3. Intro Quiet Silver ECG Horizon (0..23.48s) ──
-      const introEcg = (1 - seg(t, T.v1aDrop - 0.2, T.v1aDrop + 0.5)) * 0.72;
-      if (introEcg > 0.01) {
+      // ── 2. ACT 1A (0.00–2.60s): Cold Metronome Pendulum & Silver Acoustic Horizon ──
+      const a1 = win(t, -0.5, T.introMelody + 0.65, 0.01, 0.70);
+      if (a1 > 0.01) {
         drawPulseHorizon(ctx, W, H, U, {
-          y: heartCy, time: t,
-          energy: clamp(au.rms * 1.15 + 0.08),
-          monochrome: true,
-          alpha: introEcg,
+          y: H * 0.52, time: t, energy: clamp(au.rms * 1.15 + 0.06),
+          monochrome: true, alpha: a1 * 0.82,
+        });
+        drawAcousticPendulum(ctx, W, H, U, {
+          time: t, energy: clamp(au.rms), alpha: a1,
         });
       }
   
-      // ── 4. Verse 1A Line 1: Braided Twin Heartbeat Strands (「絡めた鼓動 捧げたもの」) ──
-      const braidAlpha = win(t, T.v1aPickup - 0.1, T.v1aLine2 + 0.2, 0.55, 0.65);
-      if (braidAlpha > 0.01) {
-        drawBraidedHeartbeat(ctx, W, H, U, {
-          time: t, energy: clamp(au.rms * 1.25),
-          cy: heartCy,
-          braidTight: ease.inOutCubic(seg(t, T.v1aDrop, T.v1aLine2 - 0.5)),
-          crimsonThread: 0.45, // One razor-thin muted crimson pulse thread intertwined with silver!
-          alpha: braidAlpha,
+      // ── 3. ACT 1B (2.60–13.04s): Rotating 3D Mechanical Music-Box Pin Drum & Perspective Arches ──
+      const a2 = win(t, T.introMelody - 0.35, T.introLayer2 + 0.75, 0.75, 0.85);
+      if (a2 > 0.01) {
+        drawMusicBoxCorridor3D(ctx, W, H, U, {
+          time: t, travel: Math.max(0, t - T.introMelody) * 1.35,
+          beatPulse: bp, alpha: a2,
         });
       }
   
-      // ── 5. Verse 1A Line 2: Orbiting Monochrome Memory Dust (「忘れないよ あの記憶も」) ──
-      const memAlpha = win(t, T.v1aLine2 - 0.3, T.v1aLine3 + 0.3, 0.6, 0.6);
-      if (memAlpha > 0.01) {
-        const mCam = createCam3D({ W, H, pos: [0, 0.4, 5.2], target: [0, 0, 0], fov: 1.15, cx: heartCx, cy: heartCy });
+      // ── 4. ACT 1C (13.04–23.48s): 3D Architectural Playhouse Room (Table, Empty Chairs, Swinging Lamp!) ──
+      const a3 = win(t, T.introLayer2 - 0.45, T.v1aDrop + 0.55, 0.90, 0.75);
+      if (a3 > 0.01) {
+        drawPlayhouseRoom3D(ctx, W, H, U, {
+          progress: seg(t, T.introLayer2 - 0.3, T.introLayer2 + 4.8),
+          time: t,
+          zoomIn: seg(t, T.v1aDrop - 3.6, T.v1aDrop + 0.3),
+          beatPulse: bp, alpha: a3,
+        });
+      }
+  
+      // ── 5. VERSE 1A LINE 1 (23.07–28.30s · 「絡めた鼓動 捧げたもの」): 3D Braided Double-Helix Ribbons & Crystal Offering! ──
+      const a4 = win(t, T.v1aPickup - 0.15, T.v1aLine2 + 0.55, 0.65, 0.65);
+      if (a4 > 0.01) {
+        drawDoubleHelixOffering(ctx, W, H, U, {
+          time: t, energy: clamp(au.rms * 1.1),
+          progress: seg(t, T.v1aPickup, T.v1aLine2 - 0.5),
+          alpha: a4,
+        });
+      }
+  
+      // ── 6. VERSE 1A LINE 2 (28.30–33.39s · 「忘れないよ あの記憶も」): Curved 3D Flying Monochrome Filmstrip Gallery! ──
+      const a5 = win(t, T.v1aLine2 - 0.40, T.v1aLine3 + 0.45, 0.60, 0.55);
+      if (a5 > 0.01) {
+        const mCam = createCam3D({ W, H, pos: [0, 0.2, 5.2], target: [0, 0, 0], fov: 1.15, cx: W * 0.62, cy: H * 0.48 });
         drawParticleField3D(ctx, W, H, U, mCam, {
-          count: 540, mode: 'embers', progress: t - T.v1aLine2 + 2.0,
-          beatPulse: bp * 0.4, crimsonFrac: 0.0, alpha: memAlpha * 0.72, seed: 101,
+          count: 340, mode: 'embers', progress: t - T.v1aLine2 + 1.5,
+          beatPulse: bp * 0.25, crimsonFrac: 0.0, alpha: a5 * 0.48, seed: 108,
+        });
+        drawMemoryFilmstrip3D(ctx, W, H, U, {
+          time: t, travel: Math.max(0, t - T.v1aLine2 + 0.8), alpha: a5,
         });
       }
   
-      // ── 6. Hero 24-Facet Monochrome Low-Poly Heart ──
-      const echoRings = t >= T.v1aMotto1 ? 4 : (t >= T.introLayer2 ? 3 : 2);
-      drawLowPolyHeart3D(ctx, W, H, U, HEART_MESH, {
-        cx: heartCx + shX, cy: heartCy + shY,
-        scale: heartScale, yaw: heartYaw, pitch: heartPitch, roll: heartRoll,
-        split: 0, explode: 0, fillLevel: heartFill,
-        crimsonMix: 0, monochrome: true,
-        carveScars,
-        echoRings, echoPhase: (t * (t >= T.v1aMotto1 ? 1.1 : 0.45)) % 1,
-        beatScale: 1 + lubDub, alpha: 1,
-      });
+      // ── 7. VERSE 1A LINE 3 (33.39–38.35s · 「身体中に 刻みつけよう」): Full-Viewport Chisel Gouges & 「正」 Tally Marks! ──
+      const a6 = win(t, T.v1aLine3 - 0.25, T.v1aMotto1 + 0.45, 0.45, 0.55);
+      if (a6 > 0.01) {
+        ctx.save();
+        ctx.translate(shX, shY);
+        drawFullScreenCarveScars(ctx, W, H, U, {
+          t, hits: CARVE_HITS, alpha: a6,
+        });
+        ctx.restore();
+      }
   
-      // ── 7. Monochrome Angular Heart Shockwaves on Drops & 「もっと」 Strikes! ──
-      drawPolyHeartShockwave(ctx, heartCx, heartCy, U, T.v1aDrop, t, 1.0, { monochrome: true });
-      drawPolyHeartShockwave(ctx, heartCx, heartCy, U, T.v1aMotto1, t, 0.85, { monochrome: true });
-      drawPolyHeartShockwave(ctx, heartCx, heartCy, U, T.v1aMotto2, t, 0.85, { monochrome: true });
-      drawPolyHeartShockwave(ctx, heartCx, heartCy, U, T.v1aMotto3, t, 0.95, { monochrome: true });
+      // ── 8. VERSE 1A LINE 4 (38.35–43.35s · 「もっと もっと もっと」): 1 → 2×2 → 3×3 Multiplying Doorways → Corridor Handoff! ──
+      const a7 = win(t, T.v1aMotto1 - 0.25, DUR - 0.02, 0.45, 0.65);
+      if (a7 > 0.01) {
+        const level = t >= T.v1aMotto3 ? 2 : (t >= T.v1aMotto2 ? 1 : 0);
+        drawMultiplyingDoorways(ctx, W, H, U, {
+          travel: Math.max(0, t - T.v1aMotto1) * 1.15,
+          level, beatPulse: bp, alpha: a7,
+        });
+      }
   
-      // ── 8. Pure Japanese Mincho Subtitles (ZERO Intro Title/Credits — Starts Strictly at 23.07s!) ──
+      // ── 9. Pure Japanese Mincho Subtitles (NO Intro Title/Credits — Starts Strictly at 23.07s!) ──
       if (copyT >= T.v1aPickup && copyT < T.v1aLine2 - 0.15) {
         drawMinchoHorizontal(ctx, W, H, U, {
           text: '絡めた鼓動　捧げたもの',
@@ -220,8 +176,7 @@ export function createRenderer(ctx, W, H, HEART_MESH) {
       } else if (copyT >= T.v1aMotto1 && copyT < DUR - 0.25) {
         const shown = copyT >= T.v1aMotto3 ? 'もっと　もっと　もっと' : (copyT >= T.v1aMotto2 ? 'もっと　もっと' : 'もっと');
         drawMinchoHorizontal(ctx, W, H, U, {
-          text: shown,
-          y: H * 0.855, reveal: 1,
+          text: shown, y: H * 0.855, reveal: 1,
           alpha: win(t, T.v1aMotto1, DUR - 0.25, 0.12, 0.30),
           size: copyT >= T.v1aMotto3 ? 68 : (copyT >= T.v1aMotto2 ? 64 : 60),
           track: 16, slash: seg(t, T.v1aMotto1, T.v1aMotto3 + 0.35),
@@ -229,7 +184,6 @@ export function createRenderer(ctx, W, H, HEART_MESH) {
         });
       }
   
-      // Minimalist monochrome timestamp anchor
       ctx.save();
       ctx.fillStyle = 'rgba(184, 192, 207, 0.38)';
       ctx.font = `400 ${12.5 * U}px "ConsolaLocal", monospace`;

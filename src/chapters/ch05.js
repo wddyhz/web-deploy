@@ -1,9 +1,9 @@
-// Auto-extracted deterministic renderer module for ch05_bridge_final_chorus (141.15s..187.55s)
+// Auto-extracted v2 deterministic renderer for ch05_bridge_final_chorus
 import {
     clamp, lerp, seg, win, ease, snap, glide, spring, tween, shake, noise1,
     stageSize, setupCanvas, loadFonts,
   } from '../motion.js';
-  import { DUR, GLOBAL_OFFSET, T, BEAT, BAR } from './ch05-timeline.js';
+  import { DUR, GLOBAL_OFFSET, T } from './ch05-timeline.js';
   import { loadAudioEnv, sampleAudio } from '../shared/audio-env.js';
   import {
     createCam3D, drawParticleField3D, drawPulseHorizon, applyNegativeImpact,
@@ -14,8 +14,11 @@ import {
     drawImpalingLances, drawInsideOutChamber, drawPolyHeartShockwave,
     drawMaretuRings,
   } from '../shared/maretu-heart.js';
+  import {
+    heavyLubDub, drawRainPondRipples3D, drawRecedingGhostDoorways,
+  } from '../shared/maretu-scenes.js';
 
-export const META = {"key":"ch05","id":"ch05_bridge_final_chorus","label":"Ch.05 桥段 · 终副歌 (100% 反转)","globalStart":141.15,"dur":46.4};
+export const META = {"key": "ch05", "id": "ch05_bridge_final_chorus", "label": "Ch.05 桥段 · 终副歌 (100% 反转)", "globalStart": 141.15, "dur": 46.4};
 
 export function createRenderer(ctx, W, H, HEART_MESH) {
   // 10 Intensified Cruciform Lances for Final Chorus 「こうしてやる、裏切り者は。」
@@ -38,72 +41,68 @@ export function createRenderer(ctx, W, H, HEART_MESH) {
       const au = sampleAudio(globalT);
       const U = Math.min(W, H) / 1080;
   
-      const bp = clamp(au.low * 0.72 + au.beatPulse * 0.45, 0, 1.15);
-      const lubDub = (Math.exp(-au.beatFrac * 7.5) * 0.065 + Math.exp(-Math.max(0, au.beatFrac - 0.24) * 10) * 0.035)
-        * (t < T.brCycle3 ? 0.50 : 1.0);
+      const bp = clamp(au.low * 0.65 + au.beatPulse * 0.35, 0, 1.05);
+      // Natural heavy 92 BPM half-time heartbeat ONLY once heart returns in Bridge Cycle 3 → Final Chorus!
+      const lubDub = heavyLubDub(globalT, 184, t >= T.fcDrop && t < T.fcLine5 ? 0.95 : (t >= T.brCycle4 ? 0.55 : 0));
   
       const hitTimes = [T.fcDrop, T.fcLine2, T.fcLine2Mid, T.fcInsideOut, T.fcLine4, T.fcMatrixSplit, T.fcLine5];
-      const [shX, shY, shR] = shake(t, hitTimes, 14.5 * U, 0.22, 184);
+      const [shX, shY, shR] = shake(t, hitTimes, 13.5 * U, 0.22, 184);
   
-      // ══ 100% SIGNATURE REVERSAL CURVE (D09): Smoothly inverts entire polarity to blinding chalk-white INSIDE the heart! ══
-      // Ramps 0 → 1 across 0.42s right as camera plunges inside the split heart on 「入ってきて、私の内側！」,
-      // holds inverted through 「愛していた、愛していたのに、」, then dissolves smoothly back to dark obsidian after 「ずっと…。」!
+      // ★ 100% SIGNATURE REVERSAL CURVE (D09): Inside-Out Blinding Chalk-White Chamber on 「入ってきて、私の内側！」 ★
       const invertMix = ease.inOutCubic(seg(t, T.fcInsideOut - 0.06, T.fcInsideOut + 0.36))
         * (1 - ease.inOutCubic(seg(t, T.fcLine5 + 0.30, T.fcLine5 + 1.45)));
       const isInverted = invertMix > 0.5;
       const isBridgeMono = t < T.fcPickup;
   
-      // ══ SEAMLESS HANDOFF FROM CH.04 END (cx=0.50, cy=0.48, scale=205, fill=0, gridAlpha=0.24)
-      //    → TO CH.06 START (cx=0.50, cy=0.48, scale=192, yaw=0, split=0.05, explode=0.04, fill=0, gridAlpha=0.22) ══
+      // Hero Heart ONLY reassembles dramatically in Bridge Cycle 3 (t >= 12.0s) and dissolves back into quiet rain-ash by DUR!
+      const heartRebirth = ease.inOutCubic(seg(t, T.brCycle3 + 0.6, T.brCycle4 + 0.4));
+      const outDissolve = 1 - ease.inOutCubic(seg(t, T.fcLine5 + 0.9, DUR - 0.15));
+  
       const heartCx = W * tween(t, [
         [0.0,                  0.50],
         [T.fcInsideOut - 0.15, 0.50],
-        [T.fcInsideOut + 0.45, 0.59, ease.inOutCubic], // Frames dark heart right of the inverted vertical 「入ってきて／私の内側！」 plate!
+        [T.fcInsideOut + 0.45, 0.59, ease.inOutCubic],
         [T.fcLine4 - 0.42,     0.59],
-        [T.fcLine4 + 0.12,     0.50, ease.inOutCubic], // Centers for plunge into inverted 3×3 lock-in chamber!
+        [T.fcLine4 + 0.12,     0.50, ease.inOutCubic],
         [DUR,                  0.50],
       ]);
       const heartCy = H * tween(t, [
-        [0.0,                  0.48],
-        [T.fcDrop,             0.46, ease.inOutSine],
+        [0.0,                  0.46],
         [T.fcInsideOut + 0.45, 0.49, ease.inOutCubic],
         [DUR,                  0.48],
       ]);
   
       const baseHeartScale = tween(t, [
-        [0.0,                  205],                    // Exact ch04 end scale=205!
-        [T.brCycle2,           195, ease.inOutSine],
-        [T.brCycle3,           218, ease.inOutCubic],
-        [T.brCycle4,           248, ease.inOutSine],
-        [T.fcDrop - 0.04,      295, ease.inQuad],       // Tight implosion swell before Final Drop!
+        [0.0,                  180],
+        [T.brCycle3,           195],
+        [T.brCycle4,           242, ease.inOutCubic],
+        [T.fcDrop - 0.04,      292, ease.inQuad],
         [T.fcDrop + 0.26,      228, ease.outExpo],
         [T.fcLine2 - 0.36,     222, ease.inOutSine],
         [T.fcLine2 + 0.16,     282, snap],
         [T.fcInsideOut - 0.36, 294],
-        [T.fcInsideOut + 0.08, 1520, ease.inExpo],      // ★ JAWS OPEN & SWALLOW CAMERA STRAIGHT INSIDE THE HEART!! ★
-        [T.fcInsideOut + 0.46, 232, ease.outExpo],      // Emerges INSIDE the inverted chalk-white chamber as dark pulsing core heart!
+        [T.fcInsideOut + 0.08, 1520, ease.inExpo],      // ★ JAWS OPEN & SWALLOW CAMERA STRAIGHT INSIDE!! ★
+        [T.fcInsideOut + 0.46, 232, ease.outExpo],
         [T.fcLine4 - 0.40,     246, ease.inOutSine],
-        [T.fcLine4 + 0.18,     1480, ease.inExpo],      // Plunges deeper into the 24-rib inverted chamber → 3×3 matrix!
+        [T.fcLine4 + 0.18,     1480, ease.inExpo],
         [T.fcLine5 - 0.30,     1480],
-        [T.fcLine5 + 0.22,     242, ease.outExpo],      // Collapses back into 1 fragile wireframe heart!
-        [DUR,                  192, ease.inOutCubic],   // Exact ch06 start scale=192!
+        [T.fcLine5 + 0.22,     235, ease.outExpo],
+        [DUR,                  175, ease.inOutCubic],
       ]) * U;
   
       const heartYaw = tween(t, [
         [0.0,                  0.00],
-        [T.brCycle2,           0.32, ease.inOutSine],
-        [T.brCycle3,          -0.28, ease.inOutSine],
+        [T.brCycle3,          -0.45],
         [T.fcDrop,             0.00, ease.inOutCubic],
         [T.fcLine2 - 0.4,      0.66, ease.inOutSine],
         [T.fcLine2 + 0.16,    -0.16, snap],
         [T.fcLine2Mid + 0.2,   0.20, snap],
         [T.fcInsideOut + 0.45, 0.00, glide],
         [T.fcLine4 - 0.4,      0.34, ease.inOutSine],
-        [T.fcLine5 + 0.3,     -0.22, ease.outCubic],
-        [DUR,                  0.00, ease.inOutCubic],  // Exact ch06 start yaw=0!
+        [DUR,                  0.00, ease.inOutCubic],
       ]);
   
-      const heartPitch = Math.sin(t * 0.80) * 0.09 * (1 - seg(t, DUR - 1.2, DUR));
+      const heartPitch = Math.sin(t * 0.72) * 0.08 * (1 - seg(t, DUR - 1.2, DUR));
       const heartRoll = tween(t, [
         [0.0,                  0.00],
         [T.fcLine2 - 0.3,      0.00],
@@ -111,7 +110,7 @@ export function createRenderer(ctx, W, H, HEART_MESH) {
         [T.fcLine2Mid + 0.2,   0.13, snap],
         [T.fcInsideOut + 0.3,  0.00, glide],
         [DUR,                  0.00],
-      ]) + shR * 0.50 * (1 - seg(t, DUR - 1.0, DUR));
+      ]) + shR * 0.48 * (1 - seg(t, DUR - 1.0, DUR));
   
       const heartSplit = tween(t, [
         [0.0,                  0.00],
@@ -119,48 +118,49 @@ export function createRenderer(ctx, W, H, HEART_MESH) {
         [T.fcDrop + 0.24,      0.66, ease.outBack],
         [T.fcLine2 + 0.16,     0.92, snap],
         [T.fcLine2Mid + 0.8,   0.40, ease.outCubic],
-        [T.fcInsideOut - 0.08, 1.35, ease.inExpo],      // Rips wide open to swallow viewer into 「私の内側」!
+        [T.fcInsideOut - 0.08, 1.35, ease.inExpo],
         [T.fcInsideOut + 0.46, 0.00, ease.outCubic],
         [T.fcLine5 - 0.05,     0.00],
-        [T.fcLine5 + 0.22,     0.18, ease.outCubic],
-        [DUR,                  0.04, ease.inOutCubic],  // Exact ch06 start split=0.04!
+        [T.fcLine5 + 0.25,     0.22, ease.outCubic],
+        [DUR,                  0.10, ease.inOutCubic],
       ]);
   
       const heartExplode = tween(t, [
-        [0.0,                  0.00],
+        [0.0,                  0.95],                   // Starts scattered as rising shards in Bridge Cycle 3, pulls tightly together into solid heart by Cycle 4!
+        [T.brCycle3 + 0.4,     0.95],
+        [T.brCycle4 + 0.8,     0.00, ease.outExpo],
         [T.fcDrop - 0.01,      0.00],
-        [T.fcDrop + 0.30,      0.98, ease.outBack],     // All 25 facets explode into dense in-frame 3D constellation!
+        [T.fcDrop + 0.30,      0.98, ease.outBack],
         [T.fcLine2 - 0.50,     1.06, ease.inOutSine],
-        [T.fcLine2 - 0.02,     0.00, ease.inExpo],      // Slams back together right as Lance 1 strikes!
-        [T.fcLine5 - 0.05,     0.00],                   // STAYS 0.00 solid through Impale & Inside-Out Chamber!
-        [T.fcLine5 + 0.20,     0.32, ease.outCubic],    // Brief fragile shatter on 「ずっと…。」
-        [DUR,                  0.00, ease.inOutCubic],  // Exact ch06 start explode=0.00!
-      ]) + (t >= T.fcDrop && t < T.fcLine2 - 0.45 ? bp * 0.14 : 0);
+        [T.fcLine2 - 0.02,     0.00, ease.inExpo],
+        [T.fcLine5 - 0.05,     0.00],
+        [T.fcLine5 + 0.25,     0.38, ease.outCubic],
+        [DUR,                  0.55, ease.inOutCubic],
+      ]) + (t >= T.fcDrop && t < T.fcLine2 - 0.45 ? bp * 0.12 : 0);
   
       const heartFill = tween(t, [
-        [0.0,                  0.00],                   // Exact ch04 end fillLevel=0!
-        [T.brCycle2,           0.00],
-        [T.brCycle3,           0.48, ease.inOutCubic],  // Slowly crystallizes across the 4 echo cycles!
-        [T.brCycle4 + 2.0,     1.00, ease.inOutCubic],
+        [0.0,                  0.00],
+        [T.brCycle3 + 1.2,     0.00],
+        [T.brCycle4 + 1.4,     1.00, ease.inOutCubic],
         [T.fcLine5 - 0.15,     1.00],
-        [T.fcLine5 + 0.40,     0.00, ease.outCubic],    // Drains back into fragile hollow wireframe for Outro!
+        [T.fcLine5 + 0.45,     0.00, ease.outCubic],
         [DUR,                  0.00],
       ]);
   
       const crimsonMix = tween(t, [
-        [0.0,                  0.00],                   // Pure monochrome silver throughout the entire Bridge!
+        [0.0,                  0.00],
         [T.fcLine2Mid,         0.00],
-        [T.fcInsideOut + 0.35, 0.85, ease.inOutCubic],  // Deep dark-crimson beating heart core INSIDE the inverted white chamber!
+        [T.fcInsideOut + 0.35, 0.85, ease.inOutCubic],
         [T.fcLine5,            0.85],
-        [T.fcLine5 + 1.4,      0.00, ease.outCubic],    // Drains cleanly back to monochrome before Ch.06!
+        [T.fcLine5 + 1.4,      0.00, ease.outCubic],
         [DUR,                  0.00],
       ]);
   
       const crackProg = t >= T.fcPickup && t < T.fcDrop ? ease.outCubic(seg(t, T.fcPickup, T.fcDrop - 0.08)) : 0;
       const stitchProg = win(t, T.fcLine2Mid + 0.06, T.fcInsideOut - 0.12, 0.72, 0.25, ease.outCubic);
   
-      // Hide hero heart cleanly during the 2nd dive into the inverted 3×3 chamber (fcLine4..fcLine5)
-      const heroAlpha = (1 - win(t, T.fcInsideOut + 0.04, T.fcInsideOut + 0.32, 0.06, 0.14))
+      const heroAlpha = heartRebirth * outDissolve
+        * (1 - win(t, T.fcInsideOut + 0.04, T.fcInsideOut + 0.32, 0.06, 0.14))
         * (1 - win(t, T.fcLine4 + 0.08, T.fcLine5 - 0.04, 0.16, 0.16));
   
       const chamberAlpha = win(t, T.fcInsideOut + 0.04, T.fcLine5 + 0.55, 0.30, 0.45);
@@ -168,62 +168,62 @@ export function createRenderer(ctx, W, H, HEART_MESH) {
       const collapseToOne = seg(t, T.fcLine5 - 0.40, T.fcLine5 + 0.10);
   
       const gridAlpha = tween(t, [
-        [0.0,                  0.24],                   // Exact ch04 end gridAlpha=0.24!
-        [T.brCycle3,           0.38, ease.inOutSine],
-        [T.brCycle4,           0.52, ease.inOutSine],
+        [0.0,                  0.14],                   // Exact ch04 end handoff gridAlpha=0.14!
+        [T.brCycle3,           0.22],
+        [T.brCycle4,           0.48, ease.inOutCubic],
         [T.fcLine2,            0.78, ease.outCubic],
-        [T.fcInsideOut + 0.3,  0.34, ease.inOutCubic],  // Obsidian-ink perspective grid on chalk-white inside-out floor!
+        [T.fcInsideOut + 0.3,  0.34, ease.inOutCubic],
         [T.fcLine4,            0.08],
-        [DUR,                  0.22, ease.inOutCubic],  // Exact ch06 start gridAlpha=0.22!
+        [DUR,                  0.18, ease.inOutCubic],  // Exact ch06 start gridAlpha=0.18!
       ]);
   
-      // ── 1. Stage Background: Pure Monochrome Bridge → Crimson Drop → ★ INVERTED CHALK-WHITE INTERIOR ★ → Monochrome Out ──
+      // ── 1. Stage Background: Pure Monochrome Rain-Pond Bridge → Crimson Drop → ★ CHALK-WHITE INSIDE-OUT ★ → Quiet Out ──
       ctx.save();
       drawMaretuStageBg(ctx, W, H, U, {
         monochrome: isBridgeMono || t >= T.fcLine5 + 1.1,
         invertMix,
-        ashGlow: 0.14 + bp * 0.14 + seg(t, T.brCycle3, T.fcDrop) * 0.10,
-        crimsonGlow: isBridgeMono ? 0.02 : (0.18 + bp * 0.28),
+        ashGlow: 0.14 + bp * 0.12,
+        crimsonGlow: isBridgeMono ? 0.02 : (0.18 + bp * 0.26),
         cx: heartCx + shX, cy: heartCy + shY,
         gridAlpha,
-        gridTravel: t * (t >= T.fcLine2 && t < T.fcInsideOut ? 7.6 : (t >= T.brCycle3 ? 4.2 : 1.6)),
+        gridTravel: t * (t >= T.fcLine2 && t < T.fcInsideOut ? 7.4 : (t >= T.brCycle4 ? 4.4 : 1.2)),
         gridRoll: heartRoll,
         gridPitch: t >= T.fcLine2 && t < T.fcInsideOut ? 0.08 : 0.03,
-        checkerPulse: bp * 0.75,
-        crosshairAlpha: isBridgeMono ? 0.58 : (isInverted ? 0.45 : 0.0),
+        checkerPulse: bp * 0.70,
+        crosshairAlpha: isBridgeMono ? 0.22 : (isInverted ? 0.45 : 0.0),
       });
   
-      // ── 2. BRIDGE MONOCHROME RINGS & ORBITING ECHO HEARTS (Smoothly blooms in over 0..0.95s for invisible seam from Ch.04!) ──
-      const brOpen = ease.outCubic(seg(t, 0.0, 0.95));
-      const brRingAlpha = brOpen * (1 - seg(t, T.fcDrop - 0.15, T.fcDrop + 0.25)) * 0.86;
-      if (brRingAlpha > 0.01) {
-        drawMaretuRings(ctx, heartCx + shX, heartCy + shY, U, {
-          time: t, beatPulse: bp,
-          radius: lerp(300, 410, seg(t, T.brCycle1, T.fcDrop)),
-          chambers: t >= T.brCycle3 ? 8 : 6,
-          spin: lerp(0.18, 0.85, ease.inQuad(seg(t, 0, T.fcDrop))),
-          ringCount: 3,
-          alpha: brRingAlpha,
-          crimsonPin: t >= T.brCycle4 + 2.0,
+      // ── 2. BRIDGE CYCLE 1 (0.00–7.5s · 「信じていた 信じていたのに」): Pitch-Black Mirror Pond with Falling Silver Rain Ripples! ──
+      const pondFadeOut = 1 - seg(t, T.brCycle3 - 0.6, T.brCycle3 + 0.8);
+      if (pondFadeOut > 0.01) {
+        // Exact horizon line matches ch04 end pixel-for-pixel at t=0.00s; ripples bloom smoothly over 0.0..0.85s!
+        ctx.save();
+        ctx.strokeStyle = `rgba(218, 224, 236, ${0.34 * pondFadeOut})`;
+        ctx.lineWidth = 1.2 * U;
+        ctx.beginPath(); ctx.moveTo(0, H * 0.42); ctx.lineTo(W, H * 0.42); ctx.stroke();
+        ctx.restore();
+        const pondAlpha = ease.outCubic(seg(t, 0.0, 0.85)) * pondFadeOut;
+        if (pondAlpha > 0.01) drawRainPondRipples3D(ctx, W, H, U, { time: t, alpha: pondAlpha });
+      }
+  
+      // ── 3. BRIDGE CYCLE 2 (6.77–12.5s · 「（信じていた 信じていたのに）」): Twin Ghostly Lit Doorways Receding Into Endless Mist! ──
+      const doorAlpha = win(t, T.brCycle2 - 0.6, T.brCycle3 + 1.4, 1.0, 1.2);
+      if (doorAlpha > 0.01) {
+        drawRecedingGhostDoorways(ctx, W, H, U, {
+          time: t, drift: seg(t, T.brCycle2, T.brCycle3 + 0.8), alpha: doorAlpha,
         });
       }
   
-      // Orbiting twin wireframe echo hearts during Bridge Cycles 2–3 (converging into center before Cycle 4!)
-      const echoOrbitAlpha = win(t, T.brCycle2 - 0.3, T.brCycle4 + 1.5, 0.9, 1.2);
-      if (echoOrbitAlpha > 0.01) {
-        const orbitR = lerp(310, 40, ease.inOutCubic(seg(t, T.brCycle3 + 1.0, T.brCycle4 + 1.2))) * U;
-        const orbA = (t - T.brCycle2) * 0.58;
-        for (let side of [-1, 1]) {
-          drawLowPolyHeart3D(ctx, W, H, U, HEART_MESH, {
-            cx: heartCx + Math.cos(orbA) * orbitR * side,
-            cy: heartCy + Math.sin(orbA) * orbitR * 0.36 * side,
-            scale: 122 * U, yaw: orbA * side, pitch: 0.1, roll: 0,
-            fillLevel: 0, monochrome: true, alpha: echoOrbitAlpha * 0.56,
-          });
-        }
+      // ── 4. BRIDGE CYCLE 4 (17.23–23.20s): Accelerating 8-Chamber Revolver Ring & Implosion Vortex Into Final Drop! ──
+      const brRingAlpha = win(t, T.brCycle3 + 1.8, T.fcDrop + 0.25, 1.4, 0.35) * 0.86;
+      if (brRingAlpha > 0.01) {
+        drawMaretuRings(ctx, heartCx + shX, heartCy + shY, U, {
+          time: t, beatPulse: bp,
+          radius: lerp(320, 410, seg(t, T.brCycle4, T.fcDrop)),
+          chambers: 8, spin: lerp(0.35, 0.95, ease.inQuad(seg(t, T.brCycle4, T.fcDrop))),
+          ringCount: 3, alpha: brRingAlpha, crimsonPin: t >= T.brCycle4 + 2.5,
+        });
       }
-  
-      // Bridge Cycle 4 Implosion Rush into Final Drop!
       const imp4 = seg(t, T.brCycle4, T.fcDrop);
       if (imp4 > 0.005 && t < T.fcDrop + 0.06) {
         const pCam = createCam3D({ W, H, pos: [0, 0, 4.4], target: [0, 0, 0], fov: 1.15, cx: heartCx, cy: heartCy });
@@ -231,16 +231,6 @@ export function createRenderer(ctx, W, H, HEART_MESH) {
           count: 1100, mode: 'implode', progress: imp4, beatPulse: bp,
           crimsonFrac: lerp(0.0, 0.35, seg(t, T.fcPickup - 1.0, T.fcDrop)), alpha: 0.88, seed: 505,
         });
-      }
-  
-      // Bridge Quiet Silver ECG + Outro Quiet Handoff ECG (at y=0.84H matching ch06!)
-      const brEcg = brOpen * (1 - seg(t, T.brCycle3 + 1.5, T.brCycle4)) * 0.72;
-      const outEcg = seg(t, T.fcLine5 + 1.2, DUR) * 0.48;
-      if (brEcg > 0.01) {
-        drawPulseHorizon(ctx, W, H, U, { y: heartCy, time: t, energy: clamp(au.rms * 1.15 + 0.1), monochrome: true, alpha: brEcg });
-      }
-      if (outEcg > 0.01) {
-        drawPulseHorizon(ctx, W, H, U, { y: H * 0.84, time: GLOBAL_OFFSET + t, energy: clamp(au.rms * 0.9 + 0.08), monochrome: true, alpha: outEcg });
       }
   
       // Final Drop explosion streaks (fcDrop..fcLine2)
@@ -253,7 +243,7 @@ export function createRenderer(ctx, W, H, HEART_MESH) {
         });
       }
   
-      // ★ 3. INVERTED CHALK-WHITE INSIDE-OUT HEART CHAMBER (「入ってきて、私の内側！」 → 3×3 Lock-In Matrix!) ★
+      // ★ 5. INVERTED CHALK-WHITE INSIDE-OUT HEART CHAMBER (「入ってきて、私の内側！」 → White 3×3 Lock-In Matrix!) ★
       if (chamberAlpha > 0.01) {
         const ltIn = Math.max(0, t - T.fcInsideOut);
         const twist =
@@ -268,48 +258,48 @@ export function createRenderer(ctx, W, H, HEART_MESH) {
         });
       }
   
-      // Weightless monochrome ash embers fading in cleanly for handoff to ch06_outro!
-      const outEmbers = seg(t, T.fcLine5 + 0.8, DUR) * 0.78;
-      if (outEmbers > 0.01) {
-        const eCam = createCam3D({ W, H, pos: [0, 0, 5.0], target: [0, 0, 0], fov: 1.15, cx: heartCx, cy: heartCy });
+      // Quiet monochrome rain-ash & horizon fading cleanly in at DUR for seamless handoff to Ch.06 Outro!
+      const outQuiet = ease.inOutCubic(seg(t, T.fcLine5 + 0.8, DUR));
+      if (outQuiet > 0.01) {
+        drawRainPondRipples3D(ctx, W, H, U, { time: t - T.fcLine5, alpha: outQuiet * 0.85 });
+        const eCam = createCam3D({ W, H, pos: [0, 0, 5.0], target: [0, 0, 0], fov: 1.15, cx: W * 0.5, cy: H * 0.48 });
         drawParticleField3D(ctx, W, H, U, eCam, {
-          count: 420, mode: 'embers', progress: Math.max(0, t - T.fcLine5),
-          beatPulse: bp * 0.2, crimsonFrac: 0.0, alpha: outEmbers, seed: 606,
+          count: 380, mode: 'embers', progress: Math.max(0, t - T.fcLine5),
+          beatPulse: 0, crimsonFrac: 0.0, alpha: outQuiet * 0.72, seed: 606,
         });
       }
   
-      // ── 4. HERO 24-FACET LOW-POLY HEART PROTAGONIST ──
+      // ── 6. HERO 24-FACET LOW-POLY HEART (Dramatically Reassembled in Bridge Cycle 3 → Final Chorus Climax!) ──
       const preTremor = win(t, T.fcPickup, T.fcDrop, 0.10, 0.02) * 8 * U;
       const tx = preTremor ? (noise1(t * 72, 5) - 0.5) * 2 * preTremor : 0;
       const ty = preTremor ? (noise1(t * 72, 19) - 0.5) * 2 * preTremor : 0;
   
-      drawLowPolyHeart3D(ctx, W, H, U, HEART_MESH, {
-        cx: heartCx + shX, cy: heartCy + shY,
-        scale: baseHeartScale,
-        yaw: heartYaw, pitch: heartPitch, roll: heartRoll,
-        split: heartSplit, explode: heartExplode,
-        spinTime: Math.max(0, t - T.fcDrop),
-        crackProg, fillLevel: heartFill, crimsonMix,
-        stitchProg,
-        monochrome: isBridgeMono || t >= T.fcLine5 + 1.0,
-        inverted: isInverted,
-        echoRings: t >= T.brCycle3 && t < T.fcLine2 ? 5 : (isInverted ? 3 : 2),
-        echoPhase: (t * (t >= T.fcDrop ? 1.18 : 0.55)) % 1,
-        beatScale: 1 + lubDub, tremorX: tx, tremorY: ty, alpha: heroAlpha,
-      });
+      if (heroAlpha > 0.005) {
+        drawLowPolyHeart3D(ctx, W, H, U, HEART_MESH, {
+          cx: heartCx + shX, cy: heartCy + shY,
+          scale: baseHeartScale,
+          yaw: heartYaw, pitch: heartPitch, roll: heartRoll,
+          split: heartSplit, explode: heartExplode,
+          spinTime: t < T.fcDrop ? (T.brCycle4 + 0.8 - t) * 0.65 : Math.max(0, t - T.fcDrop),
+          crackProg, fillLevel: heartFill, crimsonMix,
+          stitchProg,
+          monochrome: isBridgeMono || t >= T.fcLine5 + 1.0,
+          inverted: isInverted,
+          echoRings: t >= T.fcDrop && t < T.fcLine2 ? 5 : (isInverted ? 3 : 0),
+          echoPhase: (t * 0.95) % 1,
+          beatScale: 1 + lubDub, tremorX: tx, tremorY: ty, alpha: heroAlpha,
+        });
+      }
   
-      // ── 5. Cruciform Lances (Final Chorus 「こうしてやる、裏切り者は。」) ──
+      // ── 7. Cruciform Lances & Shockwaves (Final Chorus) ──
       if (t >= T.fcLine2 - 0.02 && t < T.fcInsideOut + 0.18) {
         drawImpalingLances(ctx, heartCx + shX, heartCy + shY, U, LANCES, t, { shatter: seg(t, T.fcInsideOut - 0.30, T.fcInsideOut + 0.10) });
       }
-  
-      // ── 6. Angular Polygonal Heart Shockwaves! ──
-      drawPolyHeartShockwave(ctx, heartCx, heartCy, U, T.brCycle3, t, 0.95, { monochrome: true });
       drawPolyHeartShockwave(ctx, heartCx, heartCy, U, T.fcDrop, t, 1.10);
       drawPolyHeartShockwave(ctx, heartCx, heartCy, U, T.fcLine2Mid, t, 0.80);
       drawPolyHeartShockwave(ctx, heartCx, heartCy, U, T.fcInsideOut + 0.12, t, 1.15, { inverted: true });
   
-      // ── 7. Pure Japanese Mincho Subtitles (Automatically inverts to Obsidian Ink on Chalk-White Inside-Out Climax!!) ──
+      // ── 8. Pure Japanese Mincho Subtitles ──
       if (copyT >= T.brCycle1 && copyT < T.brCycle2 - 0.15) {
         drawMinchoHorizontal(ctx, W, H, U, {
           subText: '信じていた', text: copyT >= T.brCycle1 + 1.15 ? '信じていたのに' : '',
@@ -358,7 +348,6 @@ export function createRenderer(ctx, W, H, HEART_MESH) {
           size: 64, track: 13, slash: seg(t, T.fcLine2 + 0.20, T.fcLine2 + 0.78),
         });
       } else if (copyT >= T.fcInsideOut && copyT < T.fcLine4) {
-        // ★ INVERTED CHALK-WHITE EDITORIAL PLATE WITH OBSIDIAN INK & 「内」 SEAL!! ★
         drawMinchoVerticalPlate(ctx, U, {
           x: 78 * U, y: 132 * U, w: 280 * U, h: 806 * U,
           folio: 'CH.05 · INSIDE · 02:53',
@@ -392,7 +381,6 @@ export function createRenderer(ctx, W, H, HEART_MESH) {
         });
       }
   
-      // Photosensitive-safe single transient negative impact flash ONLY on Final Drop (65+ seconds after Ch.03!)
       const negDrop = t >= T.fcDrop && t < T.fcDrop + 0.20 ? Math.exp(-(t - T.fcDrop) * 14.5) * 0.88 : 0;
       applyNegativeImpact(ctx, W, H, negDrop);
   

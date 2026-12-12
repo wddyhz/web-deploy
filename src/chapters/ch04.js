@@ -1,9 +1,9 @@
-// Auto-extracted deterministic renderer module for ch04_interlude_v2_pre2 (103.95s..141.15s)
+// Auto-extracted v2 deterministic renderer for ch04_interlude_v2_pre2
 import {
-    clamp, lerp, seg, win, ease, snap, glide, spring, tween, shake,
+    clamp, lerp, seg, win, ease, spring, tween, shake,
     stageSize, setupCanvas, loadFonts,
   } from '../motion.js';
-  import { DUR, GLOBAL_OFFSET, T, BEAT, BAR } from './ch04-timeline.js';
+  import { DUR, GLOBAL_OFFSET, T } from './ch04-timeline.js';
   import { loadAudioEnv, sampleAudio } from '../shared/audio-env.js';
   import {
     createCam3D, drawParticleField3D, drawPulseHorizon,
@@ -11,10 +11,13 @@ import {
   } from '../shared/kinetic3d.js';
   import {
     buildLowPolyHeartMesh, drawMaretuStageBg, drawLowPolyHeart3D,
-    drawPolyHeartShockwave, drawMaretuRings, drawSpecimenVitrine,
   } from '../shared/maretu-heart.js';
+  import {
+    drawSilkVeilMask, drawNestedSpecimenVault3D, drawSurgicalLampSpecimen,
+    drawInfinityCorridor3D, drawSeveredClockface, drawRottedPlayhouseInk,
+  } from '../shared/maretu-scenes.js';
 
-export const META = {"key":"ch04","id":"ch04_interlude_v2_pre2","label":"Ch.04 间奏 · 主歌 2 · 预副歌 2","globalStart":103.95,"dur":37.2};
+export const META = {"key": "ch04", "id": "ch04_interlude_v2_pre2", "label": "Ch.04 间奏 · 主歌 2 · 预副歌 2", "globalStart": 103.95, "dur": 37.2};
 
 export function createRenderer(ctx, W, H, HEART_MESH) {
   function renderFrame(t, frame = {}) {
@@ -23,174 +26,138 @@ export function createRenderer(ctx, W, H, HEART_MESH) {
       const au = sampleAudio(globalT);
       const U = Math.min(W, H) / 1080;
   
-      const bp = clamp(au.low * 0.65 + au.beatPulse * 0.42, 0, 1.05);
-      const lubDub = (Math.exp(-au.beatFrac * 7.5) * 0.055 + Math.exp(-Math.max(0, au.beatFrac - 0.24) * 10) * 0.028)
-        * (t < T.v2Drop ? 0.55 : 1.0);
+      const bp = clamp(au.low * 0.48 + au.rms * 0.28, 0, 0.85);
+      const hitTimes = [T.v2Line2 + 0.35, T.v2Line3, T.v2Zutto1, T.v2Zutto2, T.v2Zutto3, T.pre2Line1 + 2.0, T.pre2Line2];
+      const [shX, shY, shR] = shake(t, hitTimes, 7.5 * U, 0.18, 184);
   
-      const hitTimes = [T.v2Drop, T.v2Line3, T.v2Zutto1, T.v2Zutto2, T.v2Zutto3, T.pre2Line2];
-      const [shX, shY, shR] = shake(t, hitTimes, 8.5 * U, 0.20, 184);
-  
-      // Smooth release of Chorus 1 residual tint across the first 2.2s into pure MARETU monochrome!
-      const ch03TailFade = 1 - ease.outCubic(seg(t, 0, 2.2));
-  
-      // ══ EXACT HANDOFF FROM CH.03 END (cx=0.50, cy=0.49, scale=195, yaw=0.12, split=0.06, explode=0.04, fill=0)
-      //    → TO CH.05 START (cx=0.50, cy=0.48, scale=205, yaw=0, split=0, explode=0, fill=0, gridAlpha=0.24) ══
-      const heartCx = W * tween(t, [
-        [0.0,               0.50],
-        [T.v2Line2 - 0.35,  0.50],
-        [T.v2Line2 + 0.45,  0.59, ease.inOutCubic], // Shifts right for 「とられないように ここにしまおう」 vertical plate!
-        [T.v2Line3 - 0.45,  0.59],
-        [T.v2Line3 + 0.38,  0.50, ease.inOutCubic], // Centers tightly inside sealed specimen vitrine!
-        [DUR,               0.50],
-      ]);
-      const heartCy = H * tween(t, [
-        [0.0,               0.49],
-        [T.v2Drop,          0.47, ease.inOutSine],
-        [T.v2Line2 + 0.45,  0.49, ease.inOutCubic],
-        [T.v2Line3 + 0.38,  0.47, ease.inOutCubic],
-        [DUR,               0.48, ease.inOutCubic], // Exact ch05 start cy=0.48!
-      ]);
-  
-      const heartScale = tween(t, [
-        [0.0,               195],                   // Exact ch03 end scale=195!
-        [T.v2Drop - 0.2,    218, ease.inOutCubic],
-        [T.v2Drop + 0.25,   228, ease.outExpo],
-        [T.v2Line2 + 0.4,   202, ease.inOutCubic],  // Fits crisply inside 3D isometric glass vitrine
-        [T.v2Line3 + 0.35,  228, ease.inOutCubic],
-        [T.v2Zutto1,        224],
-        [T.v2Zutto2,        242, snap],
-        [T.v2Zutto3,        260, snap],
-        [T.pre2Line1 + 0.3, 232, ease.outCubic],
-        [T.pre2Line2 + 0.6, 248, ease.inOutSine],
-        [DUR,               205, ease.inOutCubic],  // Exact ch05 start scale=205!
-      ]) * U;
-  
-      const heartYaw = tween(t, [
-        [0.0,               0.12],                  // Exact ch03 end yaw=0.12!
-        [T.v2Drop,         -0.18, ease.inOutSine],
-        [T.v2Line2,         0.26, ease.inOutSine],
-        [T.v2Line3,        -0.20, ease.inOutSine],
-        [T.v2Zutto1,        0.16, ease.inOutSine],
-        [T.pre2Line1,      -0.18, ease.inOutSine],
-        [T.pre2Line2 + 1.0, 0.20, ease.inOutSine],
-        [DUR,               0.00, ease.inOutCubic], // Exact ch05 start yaw=0!
-      ]);
-  
-      const heartPitch = Math.sin(t * 0.68) * 0.08 * (1 - seg(t, DUR - 1.2, DUR));
-      const heartRoll = shR * 0.42 * (1 - seg(t, DUR - 0.8, DUR));
-  
-      // Re-coalesces smoothly from ch03's fractured hollow wireframe (split 0.06, explode 0.04) → solid pale specimen → drains hollow for Bridge!
-      const heartSplit = lerp(0.06, 0.00, ease.outCubic(seg(t, 0, 2.2)));
-      const heartExplode = lerp(0.04, 0.00, ease.outCubic(seg(t, 0, 2.2)));
-  
-      const heartFill = tween(t, [
-        [0.0,               0.00],                  // Exact ch03 end fillLevel=0!
-        [1.2,               0.00],
-        [T.v2Drop - 0.1,    1.00, ease.inOutCubic], // Restores facet-by-facet into eerie pristine pale silver!
-        [DUR - 1.5,         1.00],
-        [DUR,               0.00, ease.inOutCubic], // Empties into stark hollow wireframe for Ch.05 Bridge drop-out!
-      ]);
-  
-      // Corruption & black-ink decay during 「腐りきった おままごと」
-      const rotDecay = seg(t, T.pre2Line2 - 0.1, DUR - 1.4) * (1 - seg(t, DUR - 1.3, DUR));
-      const crackProg = win(t, T.pre2Line1 + 0.3, DUR - 1.1, 1.3, 0.8) * 0.72;
+      // Smooth release of Chorus 1 residual wireframe heart across 0..4.2s into pure monochrome narrative scenes!
+      const ch03TailFade = 1 - ease.outCubic(seg(t, 0, 2.4));
+      const heartDissolve = 1 - ease.inOutCubic(seg(t, 0.8, 4.4));
+      const bridgeHorizon = ease.inOutCubic(seg(t, DUR - 1.45, DUR));
   
       const gridAlpha = tween(t, [
-        [0.0,               0.32],                  // Exact ch03 end gridAlpha=0.32!
-        [T.v2Drop,          0.42, ease.inOutSine],
-        [T.v2Line2,         0.30],
-        [T.v2Zutto1,        0.54],
-        [T.pre2Line2,       0.32],
-        [DUR,               0.24, ease.inOutCubic], // Exact ch05 start gridAlpha=0.24!
+        [0.0,               0.32],                   // Exact ch03 end gridAlpha=0.32!
+        [T.v2Drop,          0.16, ease.inOutCubic],
+        [T.v2Line2,         0.20],
+        [T.v2Zutto1,        0.30],
+        [T.pre2Line1,       0.18],
+        [DUR,               0.14, ease.inOutCubic],  // Exact ch05 Bridge mirror-pond handoff gridAlpha=0.14!
       ]);
   
-      // ── 1. Pure Monochrome Charcoal-Silver MARETU Stage (92%+ Monochrome!) ──
+      // ── 1. Pure Monochrome MARETU Stage (96% Black / Charcoal / Silver!) ──
       ctx.save();
       drawMaretuStageBg(ctx, W, H, U, {
         monochrome: ch03TailFade < 0.25,
-        ashGlow: 0.16 + bp * 0.12 + win(t, T.v2Drop, T.v2Line2, 0.8, 0.8) * 0.08,
+        ashGlow: 0.14 + bp * 0.10,
         crimsonGlow: lerp(0.02, 0.16, ch03TailFade),
-        cx: heartCx + shX, cy: heartCy + shY,
+        cx: W * 0.5 + shX, cy: H * 0.48 + shY,
         gridAlpha,
-        gridTravel: t * (t >= T.v2Zutto1 && t < T.pre2Line1 ? 4.4 : 2.4),
-        gridRoll: heartRoll,
+        gridTravel: t * (t >= T.v2Zutto1 && t < T.pre2Line1 ? 4.2 : 1.6),
+        gridRoll: shR * 0.32 * (1 - bridgeHorizon),
         gridPitch: 0.03,
-        checkerPulse: bp * 0.65,
-        crosshairAlpha: 0.56 * (1 - ch03TailFade * 0.7),
+        checkerPulse: bp * 0.45,
+        crosshairAlpha: 0.46 * (1 - ch03TailFade * 0.8) * (1 - bridgeHorizon * 0.6),
       });
   
-      // ── 2. Quiet Opening ECG Horizon (Seamless from ch03 end y=0.84H, fading gently out!) ──
+      // ── 2. Seamless Opening Interlude Handoff from Ch.03 (0..4.4s): Shattered Wireframe Heart Gently Dissolving Into Snow! ──
       if (ch03TailFade > 0.01) {
         drawPulseHorizon(ctx, W, H, U, {
           y: H * 0.84, time: GLOBAL_OFFSET + t,
           energy: clamp(au.rms * 1.1 + 0.12),
-          crimsonMix: ch03TailFade,
-          alpha: ch03TailFade * 0.48,
+          crimsonMix: ch03TailFade, alpha: ch03TailFade * 0.48,
         });
       }
-  
-      // ── 3. Floating Pale Ash Embers (Seamless from ch03 valley → soft eerie snow for 「柔らかい指 優しい顔」!) ──
-      const ashSnowAlpha = Math.max(ch03TailFade * 0.85, win(t, T.v2Pickup - 0.5, T.v2Line2 + 0.5, 0.9, 0.9) * 0.70);
-      if (ashSnowAlpha > 0.01) {
-        const aCam = createCam3D({ W, H, pos: [0, 0, 5.0], target: [0, 0, 0], fov: 1.15, cx: heartCx, cy: heartCy });
+      const snowAlpha = Math.max(ch03TailFade * 0.85, win(t, 0, T.v2Line2 + 0.5, 0.01, 0.9) * 0.52);
+      if (snowAlpha > 0.01) {
+        const aCam = createCam3D({ W, H, pos: [0, 0, 5.0], target: [0, 0, 0], fov: 1.15, cx: W * 0.5, cy: H * 0.48 });
         drawParticleField3D(ctx, W, H, U, aCam, {
-          count: 460, mode: 'embers', progress: t + 2.75,
-          beatPulse: bp * 0.25, crimsonFrac: 0.42 * ch03TailFade, alpha: ashSnowAlpha, seed: 777,
+          count: 420, mode: 'embers', progress: t + 2.75,
+          beatPulse: bp * 0.2, crimsonFrac: 0.42 * ch03TailFade, alpha: snowAlpha, seed: 777,
+        });
+      }
+      if (heartDissolve > 0.01) {
+        drawLowPolyHeart3D(ctx, W, H, U, HEART_MESH, {
+          cx: W * 0.5, cy: H * 0.49,
+          scale: lerp(195, 165, 1 - heartDissolve) * U,
+          yaw: lerp(0.12, 0.45, 1 - heartDissolve), pitch: 0.007, roll: 0,
+          split: lerp(0.06, 0.22, 1 - heartDissolve),
+          explode: lerp(0.04, 0.28, 1 - heartDissolve),
+          spinTime: 5.784 + t * 0.35,
+          fillLevel: 0.0, crimsonMix: 0,
+          monochrome: ch03TailFade < 0.08,
+          echoRings: 0, beatScale: 1.0, alpha: heartDissolve,
         });
       }
   
-      // ── 4. MARETU Surgical Operating-Light / Revolver Ring (Obsessive 「あなたはもう / ずっと ずっと ずっと」!) ──
-      const ringAlpha = win(t, T.v2Line3 - 0.4, T.pre2Line1 + 0.4, 0.7, 0.7) * 0.88;
-      if (ringAlpha > 0.01) {
-        drawMaretuRings(ctx, heartCx + shX, heartCy + shY, U, {
-          time: t, beatPulse: bp,
-          radius: t >= T.v2Zutto1 ? 375 : 335,
-          chambers: 8,
-          spin: t >= T.v2Zutto1 ? 0.65 : 0.26,
-          ringCount: 3,
-          alpha: ringAlpha,
-          crimsonPin: t >= T.v2Zutto2,
+      // ── 3. VERSE 2 LINE 1 (5.18–10.32s · 「柔らかい指 優しい顔」): Flowing Silk Ribbons & Minimalist Closed-Eye Mask! ──
+      const a1 = win(t, T.v2Pickup - 0.85, T.v2Line2 + 0.55, 1.1, 0.70);
+      if (a1 > 0.01) {
+        drawSilkVeilMask(ctx, W, H, U, {
+          time: t, progress: seg(t, T.v2Pickup - 0.5, T.v2Line2 - 1.2), alpha: a1,
         });
       }
   
-      // ── 5. Hero Monochrome Low-Poly Faceted Heart (Preserved Silver → Rotting Charcoal-Ash!) ──
-      drawLowPolyHeart3D(ctx, W, H, U, HEART_MESH, {
-        cx: heartCx + shX, cy: heartCy + shY,
-        scale: heartScale, yaw: heartYaw, pitch: heartPitch, roll: heartRoll,
-        split: heartSplit, explode: heartExplode, spinTime: lerp(5.784, 0, ease.outCubic(seg(t, 0, 2.2))),
-        fillLevel: heartFill,
-        crimsonMix: 0,
-        monochrome: ch03TailFade < 0.08,
-        rotDecay,
-        crackProg,
-        crackColor: t >= T.pre2Line2 ? '#8A1220' : '#0D1017',
-        echoRings: t >= T.v2Zutto1 && t < T.pre2Line1 ? 4 : (ch03TailFade > 0.3 ? 0 : 2),
-        echoPhase: (t * (t >= T.v2Zutto1 && t < T.pre2Line1 ? 1.05 : 0.42)) % 1,
-        beatScale: 1 + lubDub, alpha: 1,
-      });
-  
-      // ── 6. 3D Isometric Glass Specimen Vitrine (Seals around heart on 「ここにしまおう」, cracks on 「腐りきった」!) ──
-      const vitrineAlpha = win(t, T.v2Drop + 0.5, DUR - 0.4, 1.2, 1.1);
-      if (vitrineAlpha > 0.01) {
-        const closeProg = clamp(seg(t, T.v2Drop + 0.5, T.v2Line2 + 0.2) * 0.38 + seg(t, T.v2Line2, T.v2Line3 - 0.5) * 0.62);
-        const rotProg = seg(t, T.pre2Line2, DUR - 1.2);
-        drawSpecimenVitrine(ctx, W, H, U, {
-          cx: heartCx + shX, cy: heartCy + shY,
-          closeProg, rotProg,
-          yaw: heartYaw * 0.85 + 0.28,
-          pitch: 0.16 + Math.sin(t * 0.5) * 0.05,
-          size: 1.92,
-          alpha: vitrineAlpha,
+      // ── 4. VERSE 2 LINE 2 (10.32–15.55s · 「とられないように ここにしまおう」): 4 Nested 3D Steel-Glass Specimen Vaults! ──
+      const a2 = win(t, T.v2Line2 - 0.45, T.v2Line3 + 0.60, 0.70, 0.70);
+      if (a2 > 0.01) {
+        drawNestedSpecimenVault3D(ctx, W, H, U, {
+          cx: W * 0.60 + shX, cy: H * 0.48 + shY,
+          closeProg: seg(t, T.v2Line2, T.v2Line3 - 0.65),
+          yaw: 0.28 + Math.sin(t * 0.45) * 0.22,
+          pitch: 0.20 + Math.cos(t * 0.35) * 0.06,
+          alpha: a2,
         });
       }
   
-      // ── 7. Crisp Monochrome Shockwaves on 「ずっと ずっと ずっと」 ──
-      drawPolyHeartShockwave(ctx, heartCx, heartCy, U, T.v2Drop, t, 0.95, { monochrome: true });
-      drawPolyHeartShockwave(ctx, heartCx, heartCy, U, T.v2Zutto1, t, 0.82, { monochrome: true });
-      drawPolyHeartShockwave(ctx, heartCx, heartCy, U, T.v2Zutto2, t, 0.82, { monochrome: true });
-      drawPolyHeartShockwave(ctx, heartCx, heartCy, U, T.v2Zutto3, t, 0.92, { monochrome: true });
+      // ── 5. VERSE 2 LINE 3 (15.55–20.39s · 「あなたはもう 私のもの」): Overhead 8-Lamp Surgical Light + Ownership Caliper! ──
+      const a3 = win(t, T.v2Line3 - 0.45, T.v2Zutto1 + 0.55, 0.65, 0.65);
+      if (a3 > 0.01) {
+        drawSurgicalLampSpecimen(ctx, W, H, U, {
+          time: t, lockProg: seg(t, T.v2Line3, T.v2Line3 + 1.8),
+          beatPulse: bp, alpha: a3,
+        });
+      }
   
-      // ── 8. Pure Japanese Mincho Subtitles ──
+      // ── 6. VERSE 2 LINE 4 (20.39–26.02s · 「ずっと ずっと ずっと」): Sculptural 3D Spinning Infinity (∞) in Mirror Corridor! ──
+      const a4 = win(t, T.v2Zutto1 - 0.40, T.pre2Line1 + 0.55, 0.60, 0.65);
+      if (a4 > 0.01) {
+        const echoes = t >= T.v2Zutto3 ? 4 : (t >= T.v2Zutto2 ? 2.5 : 1);
+        drawInfinityCorridor3D(ctx, W, H, U, {
+          time: t, travel: Math.max(0, t - T.v2Zutto1) * 1.45,
+          echoes, beatPulse: bp, alpha: a4,
+        });
+      }
+  
+      // ── 7. PRE-CHORUS 2 LINE 1 (26.02–30.57s · 「終わってしまう前に 終わらせよう」): Giant Monochrome Clockface Severed! ──
+      const a5 = win(t, T.pre2Line1 - 0.40, T.pre2Line2 + 0.55, 0.60, 0.65);
+      if (a5 > 0.01) {
+        drawSeveredClockface(ctx, W, H, U, {
+          cx: W * 0.50 + shX, cy: H * 0.45 + shY,
+          time: -t * 1.25,
+          splitProg: seg(t, T.pre2Line1 + 1.8, T.pre2Line2 - 0.15),
+          beatPulse: bp, alpha: a5,
+        });
+      }
+  
+      // ── 8. PRE-CHORUS 2 LINE 2 (30.57–37.20s · 「腐りきった おままごと」): Warped Melting Playhouse & Charcoal Ink Rot! ──
+      const a6 = win(t, T.pre2Line2 - 0.40, DUR - 0.15, 0.65, 1.35);
+      if (a6 > 0.01) {
+        drawRottedPlayhouseInk(ctx, W, H, U, {
+          rotProg: seg(t, T.pre2Line2, DUR - 1.5),
+          time: t, alpha: a6,
+        });
+      }
+  
+      // Seamless Mirror-Pond Horizon rising across the final 1.45s to match Ch.05 Bridge frame 0.00s!
+      if (bridgeHorizon > 0.01) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(218, 224, 236, ${0.34 * bridgeHorizon})`;
+        ctx.lineWidth = 1.2 * U;
+        ctx.beginPath(); ctx.moveTo(0, H * 0.42); ctx.lineTo(W, H * 0.42); ctx.stroke();
+        ctx.restore();
+      }
+  
+      // ── 9. Pure Japanese Mincho Subtitles ──
       if (copyT >= T.v2Pickup && copyT < T.v2Line2 - 0.15) {
         drawMinchoHorizontal(ctx, W, H, U, {
           text: '柔らかい指　優しい顔',
@@ -247,7 +214,7 @@ export function createRenderer(ctx, W, H, HEART_MESH) {
           reveal: seg(t, T.pre2Line2 + 1.05, T.pre2Line2 + 1.75),
           alpha: win(t, T.pre2Line2, DUR - 0.45, 0.18, 0.55),
           size: 64, track: 16, slash: seg(t, T.pre2Line2 + 1.05, T.pre2Line2 + 1.85),
-          monochrome: false, accentColor: '#9E1424', // One dried-blood accent rule on 「腐りきった おままごと」!
+          monochrome: false, accentColor: '#9E1424',
         });
       }
   

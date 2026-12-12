@@ -1,4 +1,4 @@
-// Auto-extracted deterministic renderer module for ch03_chorus1 (75.95s..103.95s)
+// Auto-extracted v2 deterministic renderer for ch03_chorus1
 import {
     clamp, lerp, seg, win, ease, snap, glide, spring, tween, pulse, shake, noise1,
     stageSize, setupCanvas, loadFonts,
@@ -14,8 +14,9 @@ import {
     drawImpalingLances, drawReclaimFacetSwirl, drawInfinitePolyHeartCorridor,
     drawPolyHeartShockwave,
   } from '../shared/maretu-heart.js';
+  import { heavyLubDub } from '../shared/maretu-scenes.js';
 
-export const META = {"key":"ch03","id":"ch03_chorus1","label":"Ch.03 第一段副歌 (80%)","globalStart":75.95,"dur":28};
+export const META = {"key": "ch03", "id": "ch03_chorus1", "label": "Ch.03 第一段副歌 (80%)", "globalStart": 75.95, "dur": 28.0};
 
 export function createRenderer(ctx, W, H, HEART_MESH) {
   // 8 Cruciform Lances slamming straight into the traitor's faceted heart on every 2 beats of Act 3!
@@ -39,11 +40,10 @@ export function createRenderer(ctx, W, H, HEART_MESH) {
       const inFreeze = t >= T.razorSilence && t < T.crashTag;
       const bp = inFreeze ? 0 : clamp(au.low * 0.72 + au.beatPulse * 0.45, 0, 1.15);
   
-      // Organic cardiac lub-dub synced to 184 BPM (snaps dead-still during 0.18s cardiac arrest freeze!)
+      // Weighty, natural half-time heartbeat (92 BPM = 1.53 beats/s instead of frantic 184 BPM jitter; dead-still in freeze!)
       const lubDub = inFreeze
         ? 0
-        : (Math.exp(-au.beatFrac * 7.5) * 0.065 + Math.exp(-Math.max(0, au.beatFrac - 0.24) * 10) * 0.035)
-          * (t < T.drop1 ? 0.55 : 1.0);
+        : heavyLubDub(globalT, 184, t < T.drop1 ? 0.55 : (t >= T.valley ? 0.35 : 0.95));
   
       const hitTimes = [T.drop1, T.line2, T.line2 + 1.30, T.line2Mid, T.line3, T.line4, T.matrixSplit, T.crashTag];
       const [shX, shY, shR] = inFreeze ? [0, 0, 0] : shake(t, hitTimes, 14 * U, 0.22, 184);
