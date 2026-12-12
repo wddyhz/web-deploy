@@ -268,10 +268,8 @@
       <div class="curtain-sub">MARETU feat. 初音ミク  ·  REAL-TIME 60FPS CODE MV</div>
       <div class="curtain-actions">
         <button class="btn btn-primary" id="btnStart" disabled>加载引擎中…</button>
-        <button class="btn" id="btnLocalAudio" title="选择本地 .mp3 / .flac / .wav 文件播放">导入本地音频</button>
       </div>
       <div class="curtain-hint" id="curtainHint">SPACE 播放/暂停 · ←/→ 跳转 5 秒 · F 全屏 · 100% 浏览器实时代码渲染</div>
-      <input type="file" id="fileInput" accept="audio/*" hidden />
     </div>
 
     <!-- Auto-Hiding Cinema Controls -->
@@ -319,9 +317,6 @@
   const audio = document.getElementById('audio');
   const curtain = document.getElementById('curtain');
   const btnStart = document.getElementById('btnStart');
-  const btnLocalAudio = document.getElementById('btnLocalAudio');
-  const fileInput = document.getElementById('fileInput');
-  const curtainHint = document.getElementById('curtainHint');
   const hud = document.getElementById('hud');
   const scrubber = document.getElementById('scrubber');
   const scrubTrack = document.getElementById('scrubTrack');
@@ -483,16 +478,6 @@
     }
   });
 
-  btnLocalAudio.addEventListener('click', () => fileInput.click());
-  fileInput.addEventListener('change', (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    audio.src = URL.createObjectURL(file);
-    audioAvailable = true;
-    curtainHint.textContent = `已载入本地音轨: ${file.name}`;
-    togglePlay();
-  });
-
   theater.addEventListener('pointermove', showHudBriefly);
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
@@ -566,7 +551,7 @@
     } catch { /* offline / no bundled track */ }
 
     btnStart.disabled = false;
-    btnStart.textContent = audioAvailable ? '▶ 播放完整版 (03:39)' : '▶ 纯画面播放 (可导入本地音频)';
+    btnStart.textContent = '▶ 播放完整版 (03:39)';
     window.__MV_READY = true;
     requestAnimationFrame(tick);
   }
